@@ -1,3 +1,9 @@
+## v1.3.88-urban.16
+
+**Changes (UrbanTechIO fork)**
+
+- Full layout: home and extra loads moved right so the node borders line up with the grid's right margin; the extra loads sit a little higher above the home
+
 ## v1.3.88-urban.15
 
 **Changes (UrbanTechIO fork)**

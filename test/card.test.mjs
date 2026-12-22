@@ -1362,7 +1362,7 @@ test('full node layout: sources around the inverter, curved or straight flows, e
   const r = c.el.shadowRoot, w = c.el.ownerDocument.defaultView;
   assert.match(r.getElementById('nSolar').getAttribute('transform'), /translate\(-205,0\)/);
   assert.match(r.getElementById('nGrid').getAttribute('transform'), /translate\(389,175\)/);
-  assert.match(r.getElementById('nLoad').getAttribute('transform'), /translate\(-24,0\)/, 'home stays in the middle row');
+  assert.match(r.getElementById('nLoad').getAttribute('transform'), /translate\(-6,0\)/, 'home stays in the middle row');
   for (const id of ['fs', 'fb', 'fg']) assert.match(r.getElementById(id).getAttribute('d'), / C/, id + ' is a curve');
   assert.ok(c.el.classList.contains('nfull'));
   assert.equal(r.querySelectorAll('.cvg').length, 0, 'curved flows use the comet dashes');
