@@ -1,3 +1,10 @@
+## v1.3.88-urban.4
+
+**Changes (UrbanTechIO fork)**
+
+- Solar glow is the solar green, the same colour as the solar flows, the home glow and the PV line in the chart (the forecast keeps its own colour)
+- Extra consumer nodes with a switch: larger icon and value, a larger toggle with a bigger tap area, and a tighter layout
+
 ## v1.3.88-urban.3
 
 **New (UrbanTechIO fork)**
