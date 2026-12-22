@@ -1350,7 +1350,7 @@ test('home glow takes the colour of the sources feeding the home', () => {
   [solar, mix, grid, off].forEach(x => x.close());
 });
 
-test('full node layout: sources in the corners, curved flows, extra loads in a column off the home, switch nodes still toggle', () => {
+test('full node layout: sources around the inverter, curved or straight flows, extra loads above the home, switch nodes still toggle', () => {
   const calls = [];
   const cfg = { ...FULL, node_layout: 'full', extra1_power: 'sensor.a', extra1_switch: 'switch.a', extra2_power: 'sensor.b', extra4_switch: 'switch.d', extra5_power: 'sensor.e', extra6_power: 'sensor.f' };
   const states = ok({ 'sensor.a': st(10), 'sensor.b': st(250), 'sensor.e': st(0), 'sensor.f': st(5), 'switch.a': { state: 'off', attributes: {} }, 'switch.d': { state: 'on', attributes: {} } });
@@ -1362,20 +1362,24 @@ test('full node layout: sources in the corners, curved flows, extra loads in a c
   const r = c.el.shadowRoot, w = c.el.ownerDocument.defaultView;
   assert.match(r.getElementById('nSolar').getAttribute('transform'), /translate\(-160,0\)/);
   assert.match(r.getElementById('nGrid').getAttribute('transform'), /translate\(344,175\)/);
-  for (const id of ['fs', 'fb', 'fg', 'fh']) assert.match(r.getElementById(id).getAttribute('d'), / C/, id + ' is a curve');
+  assert.match(r.getElementById('nLoad').getAttribute('transform'), /translate\(-24,0\)/, 'home stays in the middle row');
+  for (const id of ['fs', 'fb', 'fg']) assert.match(r.getElementById(id).getAttribute('d'), / C/, id + ' is a curve');
   assert.ok(c.el.classList.contains('nfull'));
   assert.equal(r.querySelectorAll('.cvg').length, 0, 'curved flows use the comet dashes');
-  for (const n of [1, 2, 4, 5]) { assert.ok(r.querySelector('#nExtra' + n + ' .xnb'), 'box ' + n); }
-  assert.equal(r.getElementById('nExtra6'), null, 'at most four extra nodes');
+  for (const n of [1, 2, 4, 5, 6]) assert.ok(r.querySelector('#nExtra' + n + ' .xnb'), 'box ' + n);
   assert.equal(r.getElementById('nExtra3'), null, 'unused slot absent');
   assert.ok(r.getElementById('exsw1') && r.getElementById('exsw4'), 'toggles');
   assert.equal(r.getElementById('exsw2'), null, 'no toggle without a switch');
   const xy = n => /translate\(([\d.]+),([\d.]+)\)/.exec(r.getElementById('ex' + n + 'Icon').getAttribute('transform')).slice(1).map(Number);
-  assert.ok(xy(1)[0] === xy(2)[0] && xy(2)[1] > xy(1)[1] && xy(4)[1] > xy(2)[1] && xy(5)[1] > xy(4)[1], 'one column, in order');
+  assert.ok(xy(1)[0] < xy(2)[0] && xy(1)[1] === xy(2)[1] && xy(4)[1] > xy(1)[1] && xy(5)[1] === xy(4)[1] && xy(6)[1] > xy(4)[1], 'two columns, row by row');
+  assert.ok(xy(6)[1] < 150, 'all above the home');
   r.getElementById('nExtra1').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
   assert.deepEqual(calls, [['homeassistant', 'toggle', 'switch.a']]);
   assert.equal(c.errors.length, 0, c.errors.join(' | '));
   c.close();
+  const sq = mount({ ...cfg, flow_lines: 'straight' }, states);
+  for (const id of ['fs', 'fb', 'fg']) { const d = sq.el.shadowRoot.getElementById(id).getAttribute('d'); assert.doesNotMatch(d, /C/, id); assert.match(d, /^(M[\d.]+,[\d.]+)( L[\d.]+,[\d.]+)+$/, id + ' is right-angle lines'); }
+  sq.close();
 });
 
 test('editor: grouped into sections, every entity box appears once, new options are read back', () => {

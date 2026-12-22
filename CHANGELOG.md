@@ -1,3 +1,10 @@
+## v1.3.88-urban.14
+
+**Changes (UrbanTechIO fork)**
+
+- Full layout like the Sunsynk card: the home sits in the middle row to the right of the inverter, so its line no longer runs over other nodes, and up to six extra loads fill two columns above the home, branching off the home line
+- New option `flow_lines` (`curved` or `straight`, also in the editor under Basics): the lines from solar, battery and grid to the inverter in the Full layout are either curves or straight lines with right angles
+
 ## v1.3.88-urban.13
 
 **Fixes (UrbanTechIO fork)**
