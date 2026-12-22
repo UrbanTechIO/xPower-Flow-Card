@@ -1,3 +1,10 @@
+## v1.3.88-urban.6
+
+**Changes (UrbanTechIO fork)**
+
+- New palette used everywhere (nodes, flows, glow, energy source frame, both charts): solar gold, grid dark orange, battery from green (full) through yellow to red (empty), following the charge level. The forecast line is now indigo so it stays apart from solar gold
+- Extra consumer with a switch is drawn as a node with a grey border: name above the icon, power on the right of the icon, toggle under the icon; the icon and power turn grey when the switch is off. With switch nodes, keep slots 1 and 3 (or 4 and 6) for the widest boxes; neighbouring slots may overlap
+
 ## v1.3.88-urban.5
 
 **Fixes (UrbanTechIO fork)**

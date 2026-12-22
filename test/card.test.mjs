@@ -763,7 +763,7 @@ test('colors option also reaches the inverter LEDs and bar, the grid dot, the ho
   assert.equal(at('ivbar', 'fill'), 'var(--green)', 'inverter bar: same colours as the grid dot');
   assert.equal(at('bl', 'fill'), 'var(--charge)', 'battery fill while charging');
   assert.equal(at('brt', 'fill'), 'var(--charge)', 'time to full');
-  assert.match(c.el.shadowRoot.querySelector('style').textContent, /--charge:var\(--xpf-charge,#4CD964\)/, 'default charging green unchanged');
+  assert.match(c.el.shadowRoot.querySelector('style').textContent, /--charge:var\(--xpf-charge,#66BB6A\)/, 'default charging colour');
   c.close();
 });
 
@@ -1284,12 +1284,13 @@ test('extra consumer switch: node toggles it, long press opens more-info, state 
   const sw = c.el.shadowRoot.getElementById('exsw1');
   assert.ok(sw, 'toggle drawn');
   assert.equal(sw.querySelector('.xswk').getAttribute('cx'), '-8');
-  assert.equal(c.el.shadowRoot.getElementById('ex1Icon').style.opacity, '0.25');
+  assert.equal(c.el.shadowRoot.getElementById('ex1Icon').style.getPropertyValue('--load'), '#8a909a', 'icon grey while off');
+  assert.ok(c.el.shadowRoot.querySelector('#nExtra1 .xnb'), 'grey border box');
   c.el.shadowRoot.getElementById('nExtra1').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
   assert.deepEqual(calls, [['homeassistant', 'toggle', 'switch.heater']]);
   c.set(ok({ 'sensor.heater': st(0), 'switch.heater': { state: 'on', attributes: {} } }));
   assert.equal(sw.querySelector('.xswk').getAttribute('cx'), '8');
-  assert.equal(c.el.shadowRoot.getElementById('ex1Icon').style.opacity, '1');
+  assert.equal(c.el.shadowRoot.getElementById('ex1Icon').style.getPropertyValue('--load'), '', 'icon in its own colour while on');
   c.close();
   const only = mount({ ...FULL, extra2_switch: 'light.lamp' }, ok({ 'light.lamp': { state: 'on', attributes: {} } }));
   assert.notEqual(only.el.shadowRoot.getElementById('nExtra2').style.display, 'none', 'switch-only node is shown');
@@ -1343,7 +1344,7 @@ test('home glow takes the colour of the sources feeding the home', () => {
   assert.notEqual(mixed, onlySolar, 'grid share changes the colour');
   const grid = mount(FULL, ok({ 'sensor.solar': st(0), 'sensor.bat': st(0), 'sensor.grid': st(2000), 'sensor.load': st(2000) }));
   const [r1, g1] = onlySolar.match(/\d+/g).map(Number), [r2, g2] = mixed.match(/\d+/g).map(Number), [r3, g3] = stop(grid).match(/\d+/g).map(Number);
-  assert.ok(r1 < r2 && r2 < r3 && g1 > g2 && g2 > g3, 'solar green -> mix -> grid red');
+  assert.ok(g1 > g2 && g2 > g3, 'solar gold -> mix -> grid dark orange');
   const off = mount({ ...FULL, home_glow_mix: false }, ok({ 'sensor.solar': st(0), 'sensor.grid': st(2000), 'sensor.load': st(2000) }));
   assert.equal(stop(off), 'var(--load)');
   [solar, mix, grid, off].forEach(x => x.close());
