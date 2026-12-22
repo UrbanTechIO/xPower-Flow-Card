@@ -1,3 +1,11 @@
+## v1.3.88-urban.25
+
+**New (UrbanTechIO fork)**
+
+- Output priority (SBU / SUB / USB) and charge source are shown to the left of the inverter (`source_info`, needs the source control entities); tap to change them
+- Full layout: the glow behind the home pulses when the output reaches it (`home_pulse`, with flow order on)
+- Full layout with the pulse line motion: the moving pulse glows
+
 ## v1.3.88-urban.24
 
 **Fixes (UrbanTechIO fork)**

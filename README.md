@@ -310,6 +310,7 @@ Up to six extra loads branch off the home node: 1–3 above it, 4–6 below it. 
 | `flow_max_power`, `flow_fast`, `flow_slow` | Line speed when `flow_speed` is proportional: watts for full speed (2000), and fastest / slowest seconds per run (0.5 / 2) (UrbanTechIO fork) |
 | `flow_min_solar`, `flow_min_battery`, `flow_min_grid`, `flow_min_home`, `flow_min_extra` | Minimum speed of that line: 1 (default) normal, 2 twice as fast; speed rises with power from there. In the Full layout `flow_style` picks arrows or pulse (UrbanTechIO fork) |
 | `flow_sequence` | `true` (default): in the Full layout power runs source to inverter, then inverter to output, at one speed. `false`: independent lines (UrbanTechIO fork) |
+| `source_info`, `home_pulse` | `true` (default): output priority and charge source beside the inverter; home glow pulses when the output arrives in the Full layout (UrbanTechIO fork) |
 
 Below the home, one extra is drawn straight down, two go left and right, three go left / centre / right. When the EV node (`ev_power` / `ev_soc`) is set under the home it keeps the centre, so only `extra4` and `extra5` are shown (left and right). With `ev_position: upstream_bus` the EV sits on the grid side and the centre stays free.
 

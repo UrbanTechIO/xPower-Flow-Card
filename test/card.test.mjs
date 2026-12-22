@@ -1512,3 +1512,33 @@ test('full layout motion: small power changes keep the running animation, a new 
   assert.ok(Math.abs(phase - 0.25) < 1e-6, 'still a quarter of the way through: ' + phase);
   c.close();
 });
+
+test('output priority and charge source are written beside the inverter', () => {
+  const cfg = { ...FULL, output_source_battery: 'switch.b', output_source_solar: 'switch.s', output_source_utility: 'switch.u', charge_source: 'select.c' };
+  const states = ok({ 'switch.b': { state: 'on', attributes: {} }, 'switch.s': { state: 'off', attributes: {} }, 'switch.u': { state: 'off', attributes: {} }, 'select.c': { state: 'Solar charging only', attributes: {} } });
+  const c = mount(cfg, states);
+  const txt = () => [...c.el.shadowRoot.querySelectorAll('#srcinfo text')].map(e => e.textContent);
+  assert.deepEqual(txt(), ['OUTPUT SBU', 'CHARGE Solar only']);
+  c.set({ ...states, 'switch.b': { state: 'off', attributes: {} }, 'switch.u': { state: 'on', attributes: {} }, 'select.c': { state: 'Solar and utility', attributes: {} } });
+  assert.deepEqual(txt(), ['OUTPUT USB', 'CHARGE Solar + grid']);
+  c.close();
+  const off = mount({ ...cfg, source_info: false }, states);
+  assert.equal(off.el.shadowRoot.querySelectorAll('#srcinfo text').length, 0);
+  off.close();
+});
+
+test('full layout: the pulse glows and the home glow pulses on arrival', () => {
+  const states = ok({ 'sensor.solar': st(0), 'sensor.bat': st(400), 'sensor.grid': st(0), 'sensor.load': st(400) });
+  const c = mount({ ...FULL, node_layout: 'full', flow_style: 'comet' }, states);
+  const w = c.el.ownerDocument.defaultView, runs = [];
+  w.Element.prototype.animate = function (frames) { runs.push({ el: this, frames }); return { cancel() {} }; };
+  c.el.shadowRoot.querySelectorAll('.fa').forEach(e => { e.__rk = ''; });
+  c.el._motion();
+  assert.equal(c.el.shadowRoot.querySelectorAll('.xglow path').length, 4, 'two glow layers on each of the two live lines');
+  const home = runs.find(x => x.el.id === 'gwP');
+  assert.ok(home, 'home glow animated');
+  const lit = home.frames.find(f => f.opacity > 0).offset;
+  assert.ok(lit > 0.5 && lit <= 1, 'only after the output is on its way: ' + lit);
+  assert.equal(c.errors.length, 0, c.errors.join(' | '));
+  c.close();
+});
