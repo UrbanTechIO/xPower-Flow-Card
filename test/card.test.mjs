@@ -1360,8 +1360,8 @@ test('full node layout: sources around the inverter, curved or straight flows, e
   std.close();
   const c = mount(cfg, states, { hass: { callService: (d, s, data) => calls.push([d, s, data.entity_id]) } });
   const r = c.el.shadowRoot, w = c.el.ownerDocument.defaultView;
-  assert.match(r.getElementById('nSolar').getAttribute('transform'), /translate\(-160,0\)/);
-  assert.match(r.getElementById('nGrid').getAttribute('transform'), /translate\(344,175\)/);
+  assert.match(r.getElementById('nSolar').getAttribute('transform'), /translate\(-205,0\)/);
+  assert.match(r.getElementById('nGrid').getAttribute('transform'), /translate\(389,175\)/);
   assert.match(r.getElementById('nLoad').getAttribute('transform'), /translate\(-24,0\)/, 'home stays in the middle row');
   for (const id of ['fs', 'fb', 'fg']) assert.match(r.getElementById(id).getAttribute('d'), / C/, id + ' is a curve');
   assert.ok(c.el.classList.contains('nfull'));
@@ -1372,7 +1372,7 @@ test('full node layout: sources around the inverter, curved or straight flows, e
   assert.equal(r.getElementById('exsw2'), null, 'no toggle without a switch');
   const xy = n => /translate\(([\d.]+),([\d.]+)\)/.exec(r.getElementById('ex' + n + 'Icon').getAttribute('transform')).slice(1).map(Number);
   assert.ok(xy(1)[0] < xy(2)[0] && xy(1)[1] === xy(2)[1] && xy(4)[1] > xy(1)[1] && xy(5)[1] === xy(4)[1] && xy(6)[1] > xy(4)[1], 'two columns, row by row');
-  assert.ok(xy(6)[1] < 150, 'all above the home');
+  assert.ok(xy(6)[1] <= 155, 'all above the home');
   r.getElementById('nExtra1').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
   assert.deepEqual(calls, [['homeassistant', 'toggle', 'switch.a']]);
   assert.equal(c.errors.length, 0, c.errors.join(' | '));

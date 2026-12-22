@@ -1,3 +1,9 @@
+## v1.3.88-urban.15
+
+**Changes (UrbanTechIO fork)**
+
+- Full layout: solar and battery sit further left and the grid further right, with the same small margin on both sides; the extra loads stack up from just above the home
+
 ## v1.3.88-urban.14
 
 **Changes (UrbanTechIO fork)**
