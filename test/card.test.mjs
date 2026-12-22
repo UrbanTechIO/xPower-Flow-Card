@@ -1491,3 +1491,24 @@ test('full layout arrows: offsets stay in order for any line length and power (t
     }
   }
 });
+
+test('full layout motion: small power changes keep the running animation, a new cycle length keeps its position', () => {
+  const at = load => ok({ 'sensor.solar': st(0), 'sensor.bat': st(load), 'sensor.grid': st(0), 'sensor.load': st(load) });
+  const c = mount({ ...FULL, node_layout: 'full' }, at(1000));
+  const w = c.el.ownerDocument.defaultView, made = [];
+  let now = 0;
+  Object.defineProperty(w.document, 'timeline', { value: { get currentTime() { return now; } }, configurable: true });
+  w.Element.prototype.animate = function () { const a = { startTime: null, cancel() {} }; if (this.closest('.xarw')) made.push(a); return a; };
+  c.el.shadowRoot.querySelectorAll('.fa').forEach(e => { e.getTotalLength = () => 200; e.__rk = ''; });
+  c.el._motion();
+  const n = made.length;
+  assert.ok(n > 0);
+  c.set(at(1050));
+  assert.equal(made.length, n, '5% more power: nothing is rebuilt');
+  const T = c.el._ep.relay.T;
+  now = T * 0.25;
+  c.set(at(2000));
+  const phase = (((now - c.el._ep.relay.at) / c.el._ep.relay.T) % 1 + 1) % 1;
+  assert.ok(Math.abs(phase - 0.25) < 1e-6, 'still a quarter of the way through: ' + phase);
+  c.close();
+});

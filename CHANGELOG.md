@@ -1,3 +1,10 @@
+## v1.3.88-urban.24
+
+**Fixes (UrbanTechIO fork)**
+
+- Full layout: lines no longer restart each time a power value changes, so arrows and pulses do not jump or go missing
+- A custom node icon (`mdi:...`) that Home Assistant was too slow to deliver is asked for again
+
 ## v1.3.88-urban.23
 
 **Fixes (UrbanTechIO fork)**
