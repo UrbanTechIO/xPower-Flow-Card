@@ -1,10 +1,16 @@
 // xPower Flow Card — Modern power flow card for solar hybrid inverters
 // Copyright (C) 2025 BTNBx — MIT License
-const V='1.3.88-urban.9';
+const V='1.3.88-urban.10';
 
 /* ═══════════════════════════════════════
    CHANGELOG — full history in CHANGELOG.md
    ═══════════════════════════════════════
+## v1.3.88-urban.10
+
+**Changes (UrbanTechIO fork)**
+
+- Switch-only extra node (no power sensor) shows On / Off instead of --
+
 ## v1.3.88-urban.9
 
 **Changes (UrbanTechIO fork)**
@@ -1611,7 +1617,7 @@ const iconLbl={appliance:L.appliance,heatpump:L.heatpump,garage:L.garage,car:L.e
     this._ss(nEl,'display','');
     const v=this._gp(pKey);
     const abs=v!==null?Math.abs(v):0;
-    this._tween('ex'+n+'val',v!==null?abs:null,val=>this._fmt(val));
+    if(pKey)this._tween('ex'+n+'val',v!==null?abs:null,val=>this._fmt(val));else{const _ss0=this._h.states[sKey]&&this._h.states[sKey].state;this._st(this._$('ex'+n+'val'),_ss0==='on'?'On':_ss0==='off'?'Off':'--');}
     const iconType=c['extra'+n+'_icon']||'generic';
     const lbl=this._$('ex'+n+'lbl');if(lbl){this._st(lbl,(c['extra'+n+'_name']||iconLbl[iconType]||L.extra).toUpperCase());this._fit(lbl,...(sKey?[40]:XW[n]));}
     this._sf(this._$('fex'+n),'ex'+n,abs,'fd','var(--green)','0.75');

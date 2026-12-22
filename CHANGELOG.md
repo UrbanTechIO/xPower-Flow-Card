@@ -1,3 +1,9 @@
+## v1.3.88-urban.10
+
+**Changes (UrbanTechIO fork)**
+
+- Switch-only extra node (no power sensor) shows On / Off instead of --
+
 ## v1.3.88-urban.9
 
 **Changes (UrbanTechIO fork)**
