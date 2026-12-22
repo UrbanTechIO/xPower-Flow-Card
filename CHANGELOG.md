@@ -1,3 +1,9 @@
+## v1.3.88-urban.21
+
+**Fixes (UrbanTechIO fork)**
+
+- Full layout: the moving pulse is as long as before again (urban.20 had made it short); only the speed is higher
+
 ## v1.3.88-urban.20
 
 **Fixes (UrbanTechIO fork)**

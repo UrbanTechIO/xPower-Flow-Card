@@ -1444,7 +1444,7 @@ test('full layout relay: one speed for all lines, outputs start when the inputs 
   const start = a => a.frames[2].offset, end = a => a.frames[3].offset;
   assert.equal(start(fb), 0, 'the battery leaves first');
   assert.ok(Math.abs(start(fh2) - end(fb)) < 1e-9, 'the home line starts when the battery pulse has arrived');
-  const T = fb.timing.duration, speed = (id, a) => (lengths[id] + 36) / ((end(a) - start(a)) * T);
+  const T = fb.timing.duration, speed = (id, a) => (lengths[id] * 1.6) / ((end(a) - start(a)) * T);
   assert.ok(Math.abs(speed('fb', fb) - speed('fh2', fh2)) < 1e-9, 'same speed on screen');
   c.close();
 });
