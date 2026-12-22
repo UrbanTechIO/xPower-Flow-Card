@@ -1,3 +1,9 @@
+## v1.3.88-urban.23
+
+**Fixes (UrbanTechIO fork)**
+
+- Full layout with moving arrows: an animation error stopped the card from drawing the weather, price, frame and battery time, and left one arrow in the top left corner
+
 ## v1.3.88-urban.22
 
 **New (UrbanTechIO fork)**

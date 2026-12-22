@@ -1472,3 +1472,22 @@ test('a line minimum speed raises the speed at low power only', () => {
   assert.deepEqual(low({}), [2, 2, 0.5]);
   assert.deepEqual(low({ flow_min_home: 2 }), [1, 2, 0.5]);
 });
+
+test('full layout arrows: offsets stay in order for any line length and power (the browser throws otherwise)', () => {
+  for (const [L, size] of [[295, 0.7], [102, 0.7], [313.7, 1.3], [57.3, 2.5], [241.1, 0.5]]) {
+    for (const flow_sequence of [true, false]) {
+      const c = mount({ ...FULL, node_layout: 'full', flow_size: size, flow_sequence }, ok({ 'sensor.solar': st(0), 'sensor.bat': st(1230), 'sensor.grid': st(0), 'sensor.load': st(1230) }));
+      const w = c.el.ownerDocument.defaultView, bad = [];
+      w.SVGElement.prototype.getTotalLength = () => L;
+      w.Element.prototype.animate = function (frames) {
+        let last = 0;
+        for (const f of frames) { if (!(f.offset >= last && f.offset <= 1)) bad.push(f.offset + ' after ' + last); last = f.offset; }
+        return { cancel() {} };
+      };
+      c.el.shadowRoot.querySelectorAll('.fa').forEach(e => { e.getTotalLength = () => L; e.__rk = ''; });
+      c.el._motion();
+      assert.deepEqual(bad.slice(0, 3), [], `L=${L} size=${size} order=${flow_sequence}`);
+      c.close();
+    }
+  }
+});
