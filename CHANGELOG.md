@@ -1,3 +1,10 @@
+## v1.3.88-urban.26
+
+**Fixes (UrbanTechIO fork)**
+
+- Custom node icons (`mdi:...`) were often missing: the icon arrived before the card was on the page and was dropped
+- The glow of the moving pulse no longer spills over the label where a line starts
+
 ## v1.3.88-urban.25
 
 **New (UrbanTechIO fork)**
