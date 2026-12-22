@@ -1,3 +1,9 @@
+## v1.3.88-urban.1
+
+**New (UrbanTechIO fork)**
+
+- Extra consumers can be switched from the card: `extra1_switch` ... `extra6_switch` (switch, input_boolean, light, fan, script, button). Tap the node or its small toggle to switch, press and hold to open the more-info dialog. The node works with or without a power sensor.
+
 ## v1.3.88
 
 **Fixes**

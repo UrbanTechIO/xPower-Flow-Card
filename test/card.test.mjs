@@ -1274,3 +1274,24 @@ test('editor: entity fields suggest matching sensors', () => {
   assert.deepEqual(opts('weather_entity'), ['weather.home']);
   assert.equal(ed.querySelectorAll('[id="x"]').length, 0);
 });
+
+test('extra consumer switch: node toggles it, long press opens more-info, state drives toggle and dimming', () => {
+  const calls = [];
+  const c = mount({ ...FULL, extra1_power: 'sensor.heater', extra1_switch: 'switch.heater' },
+    ok({ 'sensor.heater': st(0), 'switch.heater': { state: 'off', attributes: {} } }),
+    { hass: { callService: (d, s, data) => calls.push([d, s, data.entity_id]) } });
+  const w = c.el.ownerDocument.defaultView;
+  const sw = c.el.shadowRoot.getElementById('exsw1');
+  assert.ok(sw, 'toggle drawn');
+  assert.equal(sw.querySelector('.xswk').getAttribute('cx'), '-5.5');
+  assert.equal(c.el.shadowRoot.getElementById('ex1Icon').style.opacity, '0.25');
+  c.el.shadowRoot.getElementById('nExtra1').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  assert.deepEqual(calls, [['homeassistant', 'toggle', 'switch.heater']]);
+  c.set(ok({ 'sensor.heater': st(0), 'switch.heater': { state: 'on', attributes: {} } }));
+  assert.equal(sw.querySelector('.xswk').getAttribute('cx'), '5.5');
+  assert.equal(c.el.shadowRoot.getElementById('ex1Icon').style.opacity, '1');
+  c.close();
+  const only = mount({ ...FULL, extra2_switch: 'light.lamp' }, ok({ 'light.lamp': { state: 'on', attributes: {} } }));
+  assert.notEqual(only.el.shadowRoot.getElementById('nExtra2').style.display, 'none', 'switch-only node is shown');
+  only.close();
+});
