@@ -303,6 +303,7 @@ Up to six extra loads branch off the home node: 1–3 above it, 4–6 below it. 
 | `extra1_name` … `extra6_name` | Optional label (falls back to the icon's default name) |
 | `extra1_icon` … `extra6_icon` | Icon type — `appliance`, `heatpump`, `garage`, `car` or `generic` (defaults: 1 = appliance, 2 = heatpump, 3 = garage, 4–6 = car), or a custom `mdi:…` icon / image path |
 | `extra1_switch` … `extra6_switch` | Optional switch for the extra load (`switch`, `input_boolean`, `light`, `fan`, `script` or `button`). A small toggle appears under the node; tap the node or the toggle to switch it, press and hold (0.5 s) to open the more-info dialog. The node is also shown without a power sensor (UrbanTechIO fork) |
+| `charge_source`, `output_source_battery`, `output_source_solar`, `output_source_utility`, `inverter_mode` | Source control popup (UrbanTechIO fork). Tap the inverter to open it. `charge_source` is a `select` entity (its options become the buttons), the three `output_source_*` are the inverter's output priority switches (Solar-Battery-Grid, Solar-Grid-Battery, Grid-Solar-Battery), `inverter_mode` is an optional sensor shown at the top |
 
 Below the home, one extra is drawn straight down, two go left and right, three go left / centre / right. When the EV node (`ev_power` / `ev_soc`) is set under the home it keeps the centre, so only `extra4` and `extra5` are shown (left and right). With `ev_position: upstream_bus` the EV sits on the grid side and the centre stays free.
 

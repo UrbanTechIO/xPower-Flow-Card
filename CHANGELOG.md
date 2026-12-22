@@ -1,3 +1,10 @@
+## v1.3.88-urban.2
+
+**New (UrbanTechIO fork)**
+
+- Source control popup: tap the inverter to change the inverter's output source (`output_source_battery`, `output_source_solar`, `output_source_utility` switches) and charge source (`charge_source` select). The card confirms the change and retries once after 7 seconds. Optional `inverter_mode` sensor is shown in the popup.
+- Larger extra consumer nodes and a larger toggle (about 44 px tap area) for phones.
+
 ## v1.3.88-urban.1
 
 **New (UrbanTechIO fork)**

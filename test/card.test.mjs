@@ -1283,15 +1283,52 @@ test('extra consumer switch: node toggles it, long press opens more-info, state 
   const w = c.el.ownerDocument.defaultView;
   const sw = c.el.shadowRoot.getElementById('exsw1');
   assert.ok(sw, 'toggle drawn');
-  assert.equal(sw.querySelector('.xswk').getAttribute('cx'), '-5.5');
+  assert.equal(sw.querySelector('.xswk').getAttribute('cx'), '-8');
   assert.equal(c.el.shadowRoot.getElementById('ex1Icon').style.opacity, '0.25');
   c.el.shadowRoot.getElementById('nExtra1').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
   assert.deepEqual(calls, [['homeassistant', 'toggle', 'switch.heater']]);
   c.set(ok({ 'sensor.heater': st(0), 'switch.heater': { state: 'on', attributes: {} } }));
-  assert.equal(sw.querySelector('.xswk').getAttribute('cx'), '5.5');
+  assert.equal(sw.querySelector('.xswk').getAttribute('cx'), '8');
   assert.equal(c.el.shadowRoot.getElementById('ex1Icon').style.opacity, '1');
   c.close();
   const only = mount({ ...FULL, extra2_switch: 'light.lamp' }, ok({ 'light.lamp': { state: 'on', attributes: {} } }));
   assert.notEqual(only.el.shadowRoot.getElementById('nExtra2').style.display, 'none', 'switch-only node is shown');
   only.close();
+});
+
+test('inverter tap opens the source popup: output switches and charge select, with retry when unconfirmed', () => {
+  const calls = [];
+  const sel = (state) => ({ state, attributes: { options: ['Solar first', 'Solar and utility', 'Solar charging only'] } });
+  const states = (o, ch) => ok({
+    'switch.sb': { state: o === 'b' ? 'on' : 'off', attributes: {} },
+    'switch.ss': { state: o === 's' ? 'on' : 'off', attributes: {} },
+    'switch.su': { state: o === 'u' ? 'on' : 'off', attributes: {} },
+    'select.ch': sel(ch), 'sensor.mode': { state: 'Battery mode', attributes: {} },
+  });
+  const cfg = { ...FULL, output_source_battery: 'switch.sb', output_source_solar: 'switch.ss', output_source_utility: 'switch.su', charge_source: 'select.ch', inverter_mode: 'sensor.mode' };
+  const c = mount(cfg, states('b', 'Solar charging only'), { hass: { callService: (d, s, data) => calls.push([d, s, data.entity_id, data.option]) } });
+  const w = c.el.ownerDocument.defaultView, r = c.el.shadowRoot;
+  assert.ok(r.getElementById('nInv').classList.contains('ct'), 'inverter is tappable');
+  assert.ok(!r.getElementById('srcpop').classList.contains('show'));
+  r.getElementById('nInv').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  const pop = r.getElementById('srcpop');
+  assert.ok(pop.classList.contains('show'));
+  assert.equal(pop.querySelectorAll('[data-o]').length, 3);
+  assert.equal(pop.querySelectorAll('[data-c]').length, 3);
+  assert.equal(pop.querySelector('[data-o="battery"]').className, 'spb act');
+  assert.equal(pop.querySelector('[data-c="2"]').className, 'spb act');
+  pop.querySelector('[data-o="utility"]').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  pop.querySelector('[data-c="1"]').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  assert.deepEqual(calls, [['switch', 'turn_on', 'switch.su', undefined], ['select', 'select_option', 'select.ch', 'Solar and utility']]);
+  assert.match(pop.querySelector('[data-o="utility"]').className, /pnd/);
+  c.set(states('u', 'Solar and utility'));
+  assert.equal(pop.querySelector('[data-o="utility"]').className, 'spb act');
+  assert.equal(pop.querySelector('[data-c="1"]').className, 'spb act');
+  assert.equal(pop.querySelector('[data-o="battery"]').className, 'spb');
+  pop.querySelector('#spx').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  assert.ok(!pop.classList.contains('show'));
+  c.close();
+  const none = mount(FULL, ok());
+  assert.ok(!none.el.shadowRoot.getElementById('nInv').classList.contains('ct'), 'no controls configured: inverter not tappable');
+  none.close();
 });
