@@ -1414,3 +1414,19 @@ test('line speed follows flow_max_power, flow_fast and flow_slow', () => {
   assert.equal(dur({ flow_max_power: 2000, flow_fast: 1 }), 2);
   assert.equal(dur({ flow_max_power: 100000, flow_slow: 8 }), 8);
 });
+
+test('full layout: trend arrows follow their own node, flows run in then out', () => {
+  const states = ok({ 'sensor.solar': st(0), 'sensor.bat': st(400), 'sensor.grid': st(0), 'sensor.load': st(400) });
+  const x = (c, id) => +/translate\((-?[\d.]+),/.exec(c.el.shadowRoot.getElementById(id).getAttribute('transform'))[1];
+  const std = mount({ ...FULL }, states), full = mount({ ...FULL, node_layout: 'full' }, states);
+  assert.equal(Math.round(x(full, 'al') - x(std, 'al')), 199);
+  assert.equal(Math.round(x(full, 'ag') - x(std, 'ag')), 594);
+  assert.ok(full.el.classList.contains('relay'));
+  const r = full.el.shadowRoot, delay = id => r.getElementById(id).style.animationDelay;
+  assert.equal(delay('fb'), '0s', 'discharging battery feeds the inverter first');
+  assert.notEqual(delay('fh'), '0s', 'then the home');
+  assert.ok(!std.el.classList.contains('relay'));
+  const off = mount({ ...FULL, node_layout: 'full', flow_sequence: false }, states);
+  assert.ok(!off.el.classList.contains('relay'));
+  [std, full, off].forEach(c => { assert.equal(c.errors.length, 0, c.errors.join(' | ')); c.close(); });
+});

@@ -1,3 +1,13 @@
+## v1.3.88-urban.18
+
+**Fixes (UrbanTechIO fork)**
+
+- Full layout: the trend arrows of the home and grid values sit next to their own values again (the home arrow showed beside the inverter)
+
+**Changes**
+
+- Full layout: flows run in order, source to inverter first, then inverter to home, extra loads, battery charge or grid export. New option `flow_sequence` (default on; off gives independent lines with their own speeds)
+
 ## v1.3.88-urban.17
 
 **Changes (UrbanTechIO fork)**

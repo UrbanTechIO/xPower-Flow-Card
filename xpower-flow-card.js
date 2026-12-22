@@ -1,10 +1,20 @@
 // xPower Flow Card — Modern power flow card for solar hybrid inverters
 // Copyright (C) 2025 BTNBx — MIT License
-const V='1.3.88-urban.17';
+const V='1.3.88-urban.18';
 
 /* ═══════════════════════════════════════
    CHANGELOG — full history in CHANGELOG.md
    ═══════════════════════════════════════
+## v1.3.88-urban.18
+
+**Fixes (UrbanTechIO fork)**
+
+- Full layout: the trend arrows of the home and grid values sit next to their own values again (the home arrow showed beside the inverter)
+
+**Changes**
+
+- Full layout: flows run in order, source to inverter first, then inverter to home, extra loads, battery charge or grid export. New option `flow_sequence` (default on; off gives independent lines with their own speeds)
+
 ## v1.3.88-urban.17
 
 **Changes (UrbanTechIO fork)**
@@ -401,7 +411,7 @@ const DEFAULTS={
   flow_density:'power',
   detail:'',
   flow_style:'chevron',flow_size:0.7,flow_length:60,
-  card_style:'xpower',node_layout:'standard',flow_lines:'curved',flow_max_power:5000,flow_fast:0.5,flow_slow:6,
+  card_style:'xpower',node_layout:'standard',flow_lines:'curved',flow_sequence:true,flow_max_power:5000,flow_fast:0.5,flow_slow:6,
   energy_frame:true,
   glow:true,home_glow_mix:true,
   show_solar:true,
@@ -598,6 +608,7 @@ class XPowerFlowCardEditor extends HTMLElement{
     cfg.card_style=this.querySelector('#ed-cstyle').value;
     cfg.node_layout=this.querySelector('#ed-layout').value;
     cfg.flow_lines=this.querySelector('#ed-lines').value;
+    cfg.flow_sequence=this.querySelector('#ed-seq').value!=='false';
     for(const [k,id,d,a,b] of [['flow_max_power','fmax',5000,100,100000],['flow_fast','ffast',0.5,0.2,10],['flow_slow','fslow',6,0.2,30]]){const x=parseFloat(this.querySelector('#ed-'+id).value);cfg[k]=isNaN(x)?d:Math.min(b,Math.max(a,x));}
     cfg.home_glow_mix=this.querySelector('#ed-hgm').value!=='false';
     cfg.energy_frame=this.querySelector('#ed-aframe').value!=='false';delete cfg.autarky_frame;
@@ -697,6 +708,7 @@ class XPowerFlowCardEditor extends HTMLElement{
         <div class="row">${txt('ed-inv',L.editor_inverter_name,c.inverter_name)}${sel('ed-detail',E('Detail level'),[['',E('Everything configured')],['essential',E('Essential')],['normal',E('Normal')],['technical',E('Technical')]],XPF_DETAIL[c.detail]?c.detail:'','How much the card shows: essential is the diagram only, technical adds voltages, temperatures and price.')}</div>
         <div class="row">${sel('ed-theme',E('Theme'),[['auto','Auto'],['dark',E('Dark')],['light',E('Light')]],c.theme||'auto')}${sel('ed-cstyle',E('Card style'),[['xpower','xPower'],['ha','Home Assistant']],c.card_style==='ha'?'ha':'xpower','xPower has its own dark or light background, Home Assistant follows your theme.')}</div>
         <div class="row">${sel('ed-lines','Line style (Full layout)',[['curved','Curved'],['straight','Straight, right angles']],c.flow_lines==='straight'?'straight':'curved','Shape of the lines from the sources to the inverter in the Full layout.')}</div>
+        <div class="row">${sel('ed-seq','Flow order (Full layout)',[['true','Source, then output'],['false','All lines independent']],c.flow_sequence===false?'false':'true','Source then output: power runs into the inverter first, then out to home, battery or grid, at one common speed set by the largest load.')}</div>
         <div class="row">${sel('ed-layout','Node layout',[['standard','Standard (nodes around the home)'],['full','Full (corner layout, curved lines)']],c.node_layout==='full'?'full':'standard','Full puts solar top left, battery bottom left, grid bottom right and the home to the right of the inverter, with up to six extra loads above the home. EV, backup and charger nodes are hidden in Full.')}</div>`,
       solar:`${sel('ed-pvshow',E('Solar / PV'),[['true',E('Shown')],['false',E('Hidden (no PV system)')]],c.show_solar===false?'false':'true')}${ents(['solar','solar2','solar3','pv_voltage','pv_voltage2','pv_voltage3','daily_solar'])}`,
       battery:`<div class="row">${num('ed-cap',L.editor_capacity,c.battery_capacity??5120,'min="0"')}${num('ed-ssoc',L.editor_soc,c.shutdown_soc??20,'min="0" max="100"')}</div>
@@ -872,7 +884,7 @@ _applyTheme(){
   this.classList.toggle('light',light);
   this.classList.toggle('compact',!!this._c.compact);
   this.classList.toggle('hast',this._c.card_style==='ha');
-  this._mixC=null;this.classList.toggle('nfull',this._full());this.classList.toggle('noaur',this._c.energy_frame===false);
+  this._mixC=null;this.classList.toggle('nfull',this._full());this.classList.toggle('relay',this._relayOn());this.classList.toggle('noaur',this._c.energy_frame===false);
   {const d=XPF_DETAIL[this._c.detail]?this._c.detail:'';for(const k of ['essential','normal','technical'])this.classList.toggle('d-'+k,d===k);}
   this.classList.toggle('rm',this._still());
   this.classList.toggle('sync',this._c.flow_speed==='synced');
@@ -941,7 +953,7 @@ _tw(el){const w=el.getComputedTextLength?el.getComputedTextLength():0;return w&&
 _fit(el,max,edge){if(!el)return;const k=el.textContent+'|'+max+'|'+!!this._nar;if(el.__fk===k)return;this._ss(el,'fontSize','');const w=this._tw(el);if(!w)return;el.__fk=k;const out=!!edge&&w>max,room=out?edge:max;if(edge){this._ss(el,'textAnchor',out?'end':'');this._sa(el,'x',out?'525':'499');}if(w>room)this._ss(el,'fontSize',((parseFloat(getComputedStyle(el).fontSize)||10)*room/w).toFixed(2)+'px');}
 _mw(s){let w=this._mwc.get(s);if(w!==undefined)return w;const m=this._$('meas');if(!m)return 0;m.textContent=s;w=m.getComputedTextLength()||0;if(w){if(this._mwc.size>2000)this._mwc.clear();this._mwc.set(s,w);}return w;}
 // Trend arrow: where this value went the last time it changed itself (updates of other sensors leave it alone); flat until there are two readings
-_arw(id,cur,col){const g=this._$(id);if(!g)return;const T=this._trd||(this._trd={}),o=T[id];if(cur===null){this._ss(g,'display','none');delete T[id];return;}this._ss(g,'display','');const vx=+g.dataset.vx,vy=+g.dataset.vy;const w=this._mw(this._fmt(cur));this._sa(g,'transform','translate('+(vx-w/2-11).toFixed(1)+','+vy+')');const inner=g.firstElementChild,p1=inner.children[0],p2=inner.children[1];this._sa(inner,'opacity',cur<10?'0.28':'1');const d=o?cur-o.v:0,dir=!o?'flat':d===0?o.dir:d>5?'up':d<-5?'down':'flat';T[id]={v:cur,dir};const style=this._c.arrow_style==='arrow'?'arrow':'chevron';const G=XPF_ARROW[style][dir];this._sa(p1,'d',G[0]);this._sa(p1,'stroke',col);if(G[1]){this._ss(p2,'display','');this._sa(p2,'d',G[1]);this._sa(p2,'stroke',col);}else{this._ss(p2,'display','none');}if(Math.abs(d)>=1&&dir!=='flat'&&!this._still()){const kf=XPF_NUDGE[style][dir];if(kf){try{inner.animate(kf,{duration:480,easing:'cubic-bezier(.3,0,.2,1)'});}catch{}}}}
+_arw(id,cur,col){const g=this._$(id);if(!g)return;const T=this._trd||(this._trd={}),o=T[id];if(cur===null){this._ss(g,'display','none');delete T[id];return;}this._ss(g,'display','');const vx=+g.dataset.vx,vy=+g.dataset.vy;const w=this._mw(this._fmt(cur));const of=this._full()&&{ag:[594,175],al:[199,0]}[id]||[0,0];this._sa(g,'transform','translate('+(vx+of[0]-w/2-11).toFixed(1)+','+(vy+of[1])+')');const inner=g.firstElementChild,p1=inner.children[0],p2=inner.children[1];this._sa(inner,'opacity',cur<10?'0.28':'1');const d=o?cur-o.v:0,dir=!o?'flat':d===0?o.dir:d>5?'up':d<-5?'down':'flat';T[id]={v:cur,dir};const style=this._c.arrow_style==='arrow'?'arrow':'chevron';const G=XPF_ARROW[style][dir];this._sa(p1,'d',G[0]);this._sa(p1,'stroke',col);if(G[1]){this._ss(p2,'display','');this._sa(p2,'d',G[1]);this._sa(p2,'stroke',col);}else{this._ss(p2,'display','none');}if(Math.abs(d)>=1&&dir!=='flat'&&!this._still()){const kf=XPF_NUDGE[style][dir];if(kf){try{inner.animate(kf,{duration:480,easing:'cubic-bezier(.3,0,.2,1)'});}catch{}}}}
 
 _norm(raw,type){
   if(raw===null)return null;
@@ -1047,6 +1059,8 @@ svg{width:100%;height:auto;display:block}
 .fa{fill:none;stroke-width:var(--flow-w);stroke-linecap:round;stroke-dasharray:0 ${FP-FL} ${FL} 0;transition:stroke 0.8s ease,opacity 0.8s ease}
 .cvg{opacity:0.9;transition:opacity 0.8s ease}.cvg.idle{opacity:0}.sg{position:absolute;overflow:hidden}.rt{width:100%;height:100%}.sg.n .rt,.cvg.rv .sg:not(.n) .rt{transform:rotate(180deg)}.cvg.rv .sg.n .rt{transform:none}.tr{animation:cvH var(--spd,${FLOW_DUR}s) linear infinite}.sg.v .tr{animation-name:cvV}.cv{fill:none;stroke:currentColor;stroke-width:${(2.4*Math.sqrt(FZ)).toFixed(2)};stroke-linecap:round;stroke-linejoin:round}@keyframes cvH{from{transform:translateX(-50%)}to{transform:none}}@keyframes cvV{from{transform:translateY(-50%)}to{transform:none}}${CHV?'.fa{display:none}.fl{stroke-width:'+Math.max(1.5,3*FZ).toFixed(1)+';stroke:rgba(255,255,255,0.06)}:host(.light) .fl{stroke:rgba(0,0,0,0.07)}':''}
 .fd{animation:fD var(--spd,${FLOW_DUR}s) linear infinite}.fu{animation:fU var(--spd,${FLOW_DUR}s) linear infinite}.fr{animation:fR var(--spd,${FLOW_DUR}s) linear infinite}.fL{animation:fL var(--spd,${FLOW_DUR}s) linear infinite}.fL,.fu{stroke-dasharray:${FL} ${FP-FL}}
+:host(.relay:not(.rm)) .fd,:host(.relay:not(.rm)) .fr{animation-name:fDr;animation-duration:calc(var(--spd,${FLOW_DUR}s) * 2)}:host(.relay:not(.rm)) .fu,:host(.relay:not(.rm)) .fL{animation-name:fUr;animation-duration:calc(var(--spd,${FLOW_DUR}s) * 2)}
+@keyframes fDr{0%{stroke-dashoffset:0;visibility:visible}50%,100%{stroke-dashoffset:-${FP};visibility:hidden}}@keyframes fUr{0%{stroke-dashoffset:${FL-FP};visibility:visible}50%,100%{stroke-dashoffset:${FL};visibility:hidden}}
 @keyframes ledBlink{0%,100%{opacity:1}50%{opacity:0.2}}
 .led-on{animation:ledBlink 1.5s ease-in-out infinite}
 :host(.rm) .fa,:host(.rm) .led-on{animation:none !important}:host(.rm) .fa{stroke-dasharray:none !important}:host(.rm) .tr{animation:none !important}:host(.rm) #fh{stroke:url(#hsrc)}:host(.rm) #fh2,:host(.rm) #fh3{display:none}
@@ -1179,6 +1193,9 @@ _rsv(){const c=this._c;const v=c.reserve_entity?this._gv(c.reserve_entity):null;
   _fx(){return null;}
   _xfull(){const c=this._c,list=[1,2,3,4,5,6].filter(n=>c['extra'+n+'_power']||c['extra'+n+'_switch']);let o='';list.forEach((n,k)=>{const col=k%2,ay=143-(Math.ceil(list.length/2)-1-Math.floor(k/2))*52;o+=this._xsn(n,col?459:321,ay,'M390,225 L390,'+ay+' L'+(col?399:381)+','+ay);});return o;}
   _xsn(n,cx,ay,d){const bx=cx-60,by=ay-23,ic=this._xci(n);return '<g id="nExtra'+n+'" class="ct" style="display:none"><path class="fl" d="'+d+'"/><path id="fex'+n+'" class="fa" d="'+d+'" pathLength="100" opacity="0"/>'+(this._cv?this._cv('fex'+n,d):'')+'<rect class="xnb" x="'+bx+'" y="'+by+'" width="120" height="46" rx="11" fill="rgba(128,134,144,0.07)" stroke="var(--xnb,#8a909a)" stroke-width="1.3"/><g id="ex'+n+'Icon" transform="translate('+(cx-43)+','+ay+') scale(1.05)">'+ic+'</g><text x="'+(cx-25)+'" y="'+(ay-5)+'" class="vl" style="text-anchor:start" id="ex'+n+'lbl" font-size="8"></text><text x="'+(cx-25)+'" y="'+(ay+11)+'" style="fill:var(--load);font-size:13px;font-weight:600;text-anchor:start" id="ex'+n+'val"></text>'+(this._c['extra'+n+'_switch']?'<g id="exsw'+n+'" transform="translate('+(cx+40)+','+ay+')" style="cursor:pointer"><rect x="-19" y="-18" width="38" height="36" fill="transparent"/><rect class="xswt" x="-16" y="-9" width="32" height="18" rx="9"/><circle class="xswk" cy="0" r="7" fill="#fff"/></g>':'')+'</g>';}
+  _relayOn(){return this._full()&&this._c.flow_sequence!==false;}
+  // Full layout: power runs source -> inverter in the first half of a cycle, inverter -> output in the second, all lines at one speed
+  _relay(){const els=FLOW_IDS.map(id=>this._$(id)).filter(Boolean),on=els.filter(e=>e.getAttribute('opacity')!=='0');if(!on.length)return;const n=(v,d)=>{const x=parseFloat(v);return isNaN(x)?d:x;},c=this._c,fast=Math.min(10,Math.max(0.2,n(c.flow_fast,0.5))),slow=Math.max(fast,n(c.flow_slow,6)),sp=Math.min(slow,Math.max(fast,fast*Math.max(100,n(c.flow_max_power,5000))/Math.max(10,this._relayP||0)));if(!this._rsp||Math.abs(sp-this._rsp)/this._rsp>0.15){this._rsp=sp;if(!XPF_RATE)this._resync=true;}for(const el of on)this._spdTo(el,this._rsp);const delay='-'+(XPF_RATE?FLOW_DUR:this._rsp).toFixed(2)+'s';let moved=false;for(const el of on){const id=el.id,k=el.getAttribute('class')||'',out=id.startsWith('fh')||id.startsWith('fex')||(id==='fb'&&k.includes('fd'))||((id==='fg'||id==='fgi')&&k.includes('fL'));const d=out?delay:'0s';if(el.__dl!==d){el.__dl=d;el.style.animationDelay=d;moved=true;}}if(moved||this._resync)for(const el of on)if(el.getAnimations)el.getAnimations().forEach(a=>{a.currentTime=0;});}
   _toggleEntity(e){const h=this._h;if(!e||!h||!h.callService)return;const d=e.split('.')[0];if(d==='button'||d==='input_button')h.callService(d,'press',{entity_id:e});else if(d==='script'||d==='scene')h.callService(d,'turn_on',{entity_id:e});else h.callService('homeassistant','toggle',{entity_id:e});}
   _xsw(n,e,on){const nEl=this._$('nExtra'+n),ig=this._$('ex'+n+'Icon');if(!nEl||!ig)return;let g=this._$('exsw'+n);if(!g){const NS='http://www.w3.org/2000/svg',mk=(t,a)=>{const x=document.createElementNS(NS,t);for(const k in a)x.setAttribute(k,a[k]);return x;};const m=/translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)/.exec(ig.getAttribute('transform')||'')||[0,0,0];g=mk('g',{id:'exsw'+n,transform:'translate('+m[1]+','+(+m[2]+42)+')'});g.style.cursor='pointer';g.appendChild(mk('rect',{x:-28,y:-17,width:56,height:34,fill:'transparent'}));g.appendChild(mk('rect',{class:'xswt',x:-18,y:-10,width:36,height:20,rx:10}));g.appendChild(mk('circle',{class:'xswk',cy:0,r:8,fill:'#fff'}));nEl.appendChild(g);this._elc[g.id]=g;}const t=g.querySelector('.xswt'),k=g.querySelector('.xswk'),av=this._h.states[e]&&this._h.states[e].state;this._sa(t,'fill',on?'var(--green)':'#777');this._sa(t,'opacity',av==='unavailable'?'0.35':'1');this._sa(k,'cx',on?'7':'-7');}
   _moreInfo(entityId){if(!entityId)return;this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId},bubbles:true,composed:true}));}
@@ -1196,7 +1213,7 @@ _cvN(cg,p){if(!cg)return;const t=this._c.flow_density==='full'?3:xpfTier(p,cg.__
 // stay where they are; a new duration would make them jump
 _spdTo(el,sp){if(!el)return;if(XPF_RATE)(this._rq||(this._rq=[])).push([el,FLOW_DUR/sp]);else if(el.__sp!==sp){el.__sp=sp;el.style.setProperty('--spd',sp.toFixed(2)+'s');}}
 _rates(){const q=this._rq;this._rq=null;if(q)for(const [el,r] of q)for(const a of el.getAnimations({subtree:true}))if(a.animationName&&Math.abs(a.playbackRate-r)>0.005)a.updatePlaybackRate(r);}
-_sf(el,id,p,d,c,o){if(!el)return;const cg=this._chv&&el.id!=='fh'?this._$('c'+el.id):null;if(Math.abs(p)<10){this._sa(el,'opacity','0');if(cg)cg.classList.add('idle');return;}if(cg){this._ss(cg,'color',c);cg.classList.remove('idle');this._cvN(cg,p);cg.classList.toggle('rv',d==='fL'||d==='fu');}this._sa(el,'stroke',c);this._sa(el,'opacity',o);if(this._fs[id]!==d){this._fs[id]=d;el.setAttribute('class','fa '+d);this._resync=true;}if(this._c.flow_speed!=='synced'){const fp=this._fsp||(this._fsp={});const num=(v,d,a,b)=>{const x=parseFloat(v);return Math.min(b,Math.max(a,isNaN(x)?d:x));},fast=num(this._c.flow_fast,0.5,0.2,10),slow=Math.max(fast,num(this._c.flow_slow,6,0.2,30)),sp=Math.min(slow,Math.max(fast,fast*num(this._c.flow_max_power,5000,100,100000)/Math.abs(p)));const o0=fp[id];if(!o0||Math.abs(sp-o0)/o0>0.15)fp[id]=sp;this._spdTo(cg||el,fp[id]);}}
+_sf(el,id,p,d,c,o){if(!el)return;const cg=this._chv&&el.id!=='fh'?this._$('c'+el.id):null;if(Math.abs(p)<10){this._sa(el,'opacity','0');if(cg)cg.classList.add('idle');return;}if(cg){this._ss(cg,'color',c);cg.classList.remove('idle');this._cvN(cg,p);cg.classList.toggle('rv',d==='fL'||d==='fu');}this._sa(el,'stroke',c);this._sa(el,'opacity',o);if(this._fs[id]!==d){this._fs[id]=d;el.setAttribute('class','fa '+d);this._resync=true;}if(this._c.flow_speed!=='synced'&&!this._relayOn()){const fp=this._fsp||(this._fsp={});const num=(v,d,a,b)=>{const x=parseFloat(v);return Math.min(b,Math.max(a,isNaN(x)?d:x));},fast=num(this._c.flow_fast,0.5,0.2,10),slow=Math.max(fast,num(this._c.flow_slow,6,0.2,30)),sp=Math.min(slow,Math.max(fast,fast*num(this._c.flow_max_power,5000,100,100000)/Math.abs(p)));const o0=fp[id];if(!o0||Math.abs(sp-o0)/o0>0.15)fp[id]=sp;this._spdTo(cg||el,fp[id]);}}
 // Count-up to a new value. An update while it runs lets it finish, or carries on from the number shown when the target changed
 _tween(id,target,fmt){const el=this._$(id);if(!el)return;if(target===null||this._still()){delete this._twq[id];this._st(el,fmt(target));this._twv[id]=target;return;}const q=this._twq[id];if(q&&q.el===el&&Math.abs(q.to-target)<1)return;const from=q&&q.cur!==undefined?q.cur:this._twv[id];if(from===undefined||from===null||Math.abs(target-from)<1){delete this._twq[id];this._st(el,fmt(target));this._twv[id]=target;return;}this._twq[id]={el,from,to:target,fmt,t0:performance.now()};if(!this._twRaf)this._twRaf=requestAnimationFrame(t=>this._twStep(t));}
 _twStep(t){this._twRaf=null;const q=this._twq;let live=false;for(const id in q){const w=q[id];let k=Math.min(1,(t-w.t0)/600);k=1-Math.pow(1-k,3);w.cur=w.from+(w.to-w.from)*k;this._st(w.el,w.fmt(w.cur));if(k<1)live=true;else{this._twv[id]=w.to;delete q[id];}}if(live)this._twRaf=requestAnimationFrame(t2=>this._twStep(t2));}
@@ -1319,9 +1336,9 @@ this._st(this._$('db'),[dayT(L.charge,dC,''),dayT(L.discharge,dD,'')].filter(Boo
 const solF=sol??0,batF=bat??0,gridF=grid??0,loadF=load??0,homeF=home??0;
 this._live={s:sol,l:load,g:grid,b:bat,soc:soc};if(this._chK===null||this._chK===undefined)this._chHead();
 const mF=meter??0;const maxP=Math.max(solF,Math.abs(batI),Math.abs(gridF),Math.abs(mF),Math.abs(evP??0),loadF,chAin);
-const syncSpd=maxP>10?this._spd(maxP):3;
+this._relayP=maxP;const syncSpd=maxP>10?this._spd(maxP):3;
 if(c.glow!==false){const ref=Math.max(500,solF,Math.abs(batF),Math.abs(mF),homeF),gw=(id,p,g)=>{const e=this._$('gw'+id);if(!e)return;this._ss(e,'opacity',p<10?'0':(0.1+Math.round(Math.min(1,p/ref)*9)*0.02).toFixed(2));if(g&&p>=10)this._sa(e,'fill','url(#gl'+g+')');};gw('S',solF);gw('G',Math.abs(mF),mF<0?'X':'G');gw('H',homeF,c.home_glow_mix===false?'':'M');gw('B',Math.abs(batF),batF<0?'C':'B');}
-if(c.flow_speed==='synced'){if(this._syncSpd<=0||Math.abs(syncSpd-this._syncSpd)/this._syncSpd>0.1){this._syncSpd=syncSpd;if(!XPF_RATE)this._resync=true;}FLOW_IDS.forEach(id=>this._spdTo(this._$('c'+id)||this._$(id),this._syncSpd));}
+if(c.flow_speed==='synced'&&!this._relayOn()){if(this._syncSpd<=0||Math.abs(syncSpd-this._syncSpd)/this._syncSpd>0.1){this._syncSpd=syncSpd;if(!XPF_RATE)this._resync=true;}FLOW_IDS.forEach(id=>this._spdTo(this._$('c'+id)||this._$(id),this._syncSpd));}
 this._sf(this._$('fs'),'s',solF,'fd','var(--green)','0.8');
 this._sf(this._$('fg'),'g',mF,mF>0?'fr':'fL',mF>0?'var(--red)':'var(--green)','0.7');
 if(evB){const gc=gridF>0?'var(--red)':'var(--green)';this._sf(this._$('fgi'),'gi',gridF,gridF>0?'fr':'fL',gc,'0.7');const t=this._$('vgi');if(t){this._st(t,Math.abs(gridF)>=10?this._fmt(Math.abs(gridF)):'');this._ss(t,'fill',gc);}}
@@ -1404,8 +1421,8 @@ const iconLbl={appliance:L.appliance,heatpump:L.heatpump,garage:L.garage,car:L.e
 });
 
 // Phase lock — restart all flow animations in the same frame so pulses relay through the inverter
-if(this._resync&&c.flow_speed==='synced'){const half='-'+((XPF_RATE?FLOW_DUR:this._syncSpd)/2).toFixed(2)+'s';FLOW_IDS.map(id=>this._$(id)).filter(Boolean).forEach(el=>{let d='0s';if(el.id==='fh'||el.id==='fh2'||el.id==='fh3')d=half;else if(el.id==='fb'&&this._fs['b']==='fd')d=half;else if(el.id==='fg'&&this._fs['g']==='fL')d=half;el.style.animationDelay=d;if(el.getAnimations)el.getAnimations().forEach(a=>{a.currentTime=0;});});}
-this._resync=false;this._rates();
+if(this._resync&&c.flow_speed==='synced'&&!this._relayOn()){const half='-'+((XPF_RATE?FLOW_DUR:this._syncSpd)/2).toFixed(2)+'s';FLOW_IDS.map(id=>this._$(id)).filter(Boolean).forEach(el=>{let d='0s';if(el.id==='fh'||el.id==='fh2'||el.id==='fh3')d=half;else if(el.id==='fb'&&this._fs['b']==='fd')d=half;else if(el.id==='fg'&&this._fs['g']==='fL')d=half;el.style.animationDelay=d;if(el.getAnimations)el.getAnimations().forEach(a=>{a.currentTime=0;});});}
+if(this._relayOn())this._relay();this._resync=false;this._rates();
 
 const batCap=c.battery_capacity??5120;const shuSoc=this._rsv();
 const brEl=this._$('br'),br2=this._$('br2'),brG=this._$('brg');let rt=null;
