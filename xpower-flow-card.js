@@ -1,10 +1,16 @@
 // xPower Flow Card — Modern power flow card for solar hybrid inverters
 // Copyright (C) 2025 BTNBx — MIT License
-const V='1.3.88-urban.4';
+const V='1.3.88-urban.5';
 
 /* ═══════════════════════════════════════
    CHANGELOG — full history in CHANGELOG.md
    ═══════════════════════════════════════
+## v1.3.88-urban.5
+
+**Fixes (UrbanTechIO fork)**
+
+- Extra consumer node with a switch: icon, value and toggle no longer touch each other
+
 ## v1.3.88-urban.4
 
 **Changes (UrbanTechIO fork)**
@@ -1367,7 +1373,7 @@ _rsv(){const c=this._c;const v=c.reserve_entity?this._gv(c.reserve_entity):null;
   _rgb(v,d){const m=/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec((v||'').trim());if(m){let h=m[1];if(h.length===3)h=h.split('').map(x=>x+x).join('');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}const r=/rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(v||'');return r?[+r[1],+r[2],+r[3]]:d;}
   _hm(a,b,g){const gr=this._$('glM');if(!gr)return;if(!this._mixC){const cs=getComputedStyle(this);this._mixC=[this._rgb(cs.getPropertyValue('--green'),[102,187,106]),this._rgb(cs.getPropertyValue('--orange'),[255,167,38]),this._rgb(cs.getPropertyValue('--red'),[239,83,80])];}const t=a+b+g;let col='var(--load)';if(this._c.home_glow_mix!==false&&t>0){const C=this._mixC,w=[a/t,b/t,g/t];col='rgb('+[0,1,2].map(i=>Math.round(C[0][i]*w[0]+C[1][i]*w[1]+C[2][i]*w[2])).join(',')+')';}Array.from(gr.children).forEach(st=>this._ss(st,'stopColor',col));}
   _toggleEntity(e){const h=this._h;if(!e||!h||!h.callService)return;const d=e.split('.')[0];if(d==='button'||d==='input_button')h.callService(d,'press',{entity_id:e});else if(d==='script'||d==='scene')h.callService(d,'turn_on',{entity_id:e});else h.callService('homeassistant','toggle',{entity_id:e});}
-  _xsw(n,e,on){const nEl=this._$('nExtra'+n),ig=this._$('ex'+n+'Icon');if(!nEl||!ig)return;let g=this._$('exsw'+n);if(!g){const NS='http://www.w3.org/2000/svg',mk=(t,a)=>{const x=document.createElementNS(NS,t);for(const k in a)x.setAttribute(k,a[k]);return x;};const m=/translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)/.exec(ig.getAttribute('transform')||'')||[0,0,0];g=mk('g',{id:'exsw'+n,transform:'translate('+m[1]+','+(+m[2]+39)+')'});g.style.cursor='pointer';g.appendChild(mk('rect',{x:-28,y:-17,width:56,height:34,fill:'transparent'}));g.appendChild(mk('rect',{class:'xswt',x:-18,y:-10,width:36,height:20,rx:10}));g.appendChild(mk('circle',{class:'xswk',cy:0,r:8,fill:'#fff'}));nEl.appendChild(g);this._elc[g.id]=g;}const t=g.querySelector('.xswt'),k=g.querySelector('.xswk'),av=this._h.states[e]&&this._h.states[e].state;this._sa(t,'fill',on?'var(--green)':'#777');this._sa(t,'opacity',av==='unavailable'?'0.35':'1');this._sa(k,'cx',on?'8':'-8');}
+  _xsw(n,e,on){const nEl=this._$('nExtra'+n),ig=this._$('ex'+n+'Icon');if(!nEl||!ig)return;let g=this._$('exsw'+n);if(!g){const NS='http://www.w3.org/2000/svg',mk=(t,a)=>{const x=document.createElementNS(NS,t);for(const k in a)x.setAttribute(k,a[k]);return x;};const m=/translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)/.exec(ig.getAttribute('transform')||'')||[0,0,0];g=mk('g',{id:'exsw'+n,transform:'translate('+m[1]+','+(+m[2]+42)+')'});g.style.cursor='pointer';g.appendChild(mk('rect',{x:-28,y:-17,width:56,height:34,fill:'transparent'}));g.appendChild(mk('rect',{class:'xswt',x:-18,y:-10,width:36,height:20,rx:10}));g.appendChild(mk('circle',{class:'xswk',cy:0,r:8,fill:'#fff'}));nEl.appendChild(g);this._elc[g.id]=g;}const t=g.querySelector('.xswt'),k=g.querySelector('.xswk'),av=this._h.states[e]&&this._h.states[e].state;this._sa(t,'fill',on?'var(--green)':'#777');this._sa(t,'opacity',av==='unavailable'?'0.35':'1');this._sa(k,'cx',on?'8':'-8');}
   _moreInfo(entityId){if(!entityId)return;this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId},bubbles:true,composed:true}));}
 _setupClicks(){const c=this._c;const bind=(id,entity)=>{const el=this._$(id);if(el&&entity)el.addEventListener('click',()=>this._moreInfo(entity));};bind('nSolar',c.solar);bind('nGrid',this._evBus()&&c.grid_meter?c.grid_meter:c.grid);bind('nLoad',c.load);bind('nBak',c.backup_power);bind('nBat',c.battery||c.soc);{const bi=this._$('batIcon');if(bi&&c.reserve_entity)bi.addEventListener('click',(e)=>{e.stopPropagation();this._moreInfo(c.reserve_entity);});}bind('nEV',c.ev_power||c.ev_soc);bind('nChg',c.charger_ac_power);{const iv=this._$('nInv');if(iv&&this._srcOn())iv.addEventListener('click',()=>this._srcOpen());const po=this._$('srcpop');if(po){po.addEventListener('click',e=>{if(e.target===po)this._srcClose();});po.addEventListener('keydown',e=>{if(e.key==='Escape')this._srcClose();});}}[1,2,3,4,5,6].forEach(n=>{const el=this._$('nExtra'+n),sw=c['extra'+n+'_switch'],p=c['extra'+n+'_power'];if(!el)return;if(!sw){if(p)el.addEventListener('click',()=>this._moreInfo(p));return;}let t=null,lg=false;el.addEventListener('pointerdown',()=>{lg=false;clearTimeout(t);t=setTimeout(()=>{lg=true;this._moreInfo(p||sw);},500);});['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>clearTimeout(t)));el.addEventListener('click',e=>{if(lg){lg=false;return;}e.stopPropagation();this._toggleEntity(sw);});});const hit=this._$('srhit'),sg=this._$('sunRing');if(hit&&sg)hit.addEventListener('click',(e)=>{e.stopPropagation();sg.classList.add('srshow');clearTimeout(this._srT);this._srT=setTimeout(()=>sg.classList.remove('srshow'),3000);});[1,2,3].forEach(k=>{const g=this._$('mp'+k);if(g)g.addEventListener('click',(e)=>{e.stopPropagation();this._moreInfo(g.dataset.e);});});const aH=this._$('auhit'),aB=this._$('aulbl');if(aH&&aB){const show=()=>{aB.classList.add('show');clearTimeout(this._auT);this._auT=setTimeout(()=>aB.classList.remove('show'),3000);};aH.addEventListener('pointerenter',show);aH.addEventListener('pointerdown',e=>{e.stopPropagation();show();});aH.addEventListener('click',e=>e.stopPropagation());aH.addEventListener('pointerleave',()=>{clearTimeout(this._auT);this._auT=setTimeout(()=>aB.classList.remove('show'),600);});}}
 // Frame path + stroke width: scales with card width (≈0.75px phone, 1px desktop, 2px TV, max 3px); an explicit --xpf-frame-width wins
@@ -1586,8 +1592,8 @@ const iconLbl={appliance:L.appliance,heatpump:L.heatpump,garage:L.garage,car:L.e
     if(sKey)this._xsw(n,sKey,swOn);
     if(iconGroup)this._ss(iconGroup,'opacity',dim);
     const valEl=this._$('ex'+n+'val');if(valEl)this._ss(valEl,'opacity',dim);
-    if(iconGroup){const bt=iconGroup.__bt||(iconGroup.__bt=iconGroup.getAttribute('transform')||'');this._sa(iconGroup,'transform',sKey?bt.replace(/scale\([^)]*\)/,'scale(1.4)'):bt);}
-    if(valEl)this._ss(valEl,'fontSize',sKey?'15px':'');
+    if(iconGroup){const bt=iconGroup.__bt||(iconGroup.__bt=iconGroup.getAttribute('transform')||'');this._sa(iconGroup,'transform',sKey?bt.replace(/translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)\)\s*scale\([^)]*\)/,(a,x,y)=>'translate('+x+','+(+y-4)+') scale(1.25)'):bt);}
+    if(valEl)this._ss(valEl,'fontSize',sKey?'14px':'');
   }else{this._ss(nEl,'display','none');}
 });
 

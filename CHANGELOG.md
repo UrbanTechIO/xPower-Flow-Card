@@ -1,3 +1,9 @@
+## v1.3.88-urban.5
+
+**Fixes (UrbanTechIO fork)**
+
+- Extra consumer node with a switch: icon, value and toggle no longer touch each other
+
 ## v1.3.88-urban.4
 
 **Changes (UrbanTechIO fork)**
