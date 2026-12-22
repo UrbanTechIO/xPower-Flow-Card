@@ -1350,25 +1350,31 @@ test('home glow takes the colour of the sources feeding the home', () => {
   [solar, mix, grid, off].forEach(x => x.close());
 });
 
-test('full node layout: extras go in a grid under the diagram, the card grows, switch nodes still toggle', () => {
+test('full node layout: sources in the corners, curved flows, extra loads in a column off the home, switch nodes still toggle', () => {
   const calls = [];
-  const cfg = { ...FULL, node_layout: 'full', extra1_power: 'sensor.a', extra1_switch: 'switch.a', extra2_power: 'sensor.b', extra4_switch: 'switch.d', extra5_power: 'sensor.e' };
-  const states = ok({ 'sensor.a': st(10), 'sensor.b': st(250), 'sensor.e': st(0), 'switch.a': { state: 'off', attributes: {} }, 'switch.d': { state: 'on', attributes: {} } });
+  const cfg = { ...FULL, node_layout: 'full', extra1_power: 'sensor.a', extra1_switch: 'switch.a', extra2_power: 'sensor.b', extra4_switch: 'switch.d', extra5_power: 'sensor.e', extra6_power: 'sensor.f' };
+  const states = ok({ 'sensor.a': st(10), 'sensor.b': st(250), 'sensor.e': st(0), 'sensor.f': st(5), 'switch.a': { state: 'off', attributes: {} }, 'switch.d': { state: 'on', attributes: {} } });
   const std = mount({ ...cfg, node_layout: 'standard' }, states);
-  const hStd = +std.el.shadowRoot.getElementById('main').getAttribute('viewBox').split(' ')[3];
+  assert.equal(std.el.shadowRoot.getElementById('nSolar').getAttribute('transform'), null, 'standard layout: nodes where they were');
+  assert.match(std.el.shadowRoot.getElementById('fs').getAttribute('d'), /^M250,96 L/, 'standard: straight flow');
   std.close();
   const c = mount(cfg, states, { hass: { callService: (d, s, data) => calls.push([d, s, data.entity_id]) } });
   const r = c.el.shadowRoot, w = c.el.ownerDocument.defaultView;
-  const hFull = +r.getElementById('main').getAttribute('viewBox').split(' ')[3];
-  assert.ok(hFull > hStd + 60, 'taller viewBox');
-  for (const n of [1, 2, 4, 5]) { assert.notEqual(r.getElementById('nExtra' + n).style.display, 'none', 'node ' + n); assert.ok(r.querySelector('#nExtra' + n + ' .xnb'), 'box ' + n); }
+  assert.match(r.getElementById('nSolar').getAttribute('transform'), /translate\(-160,0\)/);
+  assert.match(r.getElementById('nGrid').getAttribute('transform'), /translate\(344,175\)/);
+  for (const id of ['fs', 'fb', 'fg', 'fh']) assert.match(r.getElementById(id).getAttribute('d'), / C/, id + ' is a curve');
+  assert.ok(c.el.classList.contains('nfull'));
+  assert.equal(r.querySelectorAll('.cvg').length, 0, 'curved flows use the comet dashes');
+  for (const n of [1, 2, 4, 5]) { assert.ok(r.querySelector('#nExtra' + n + ' .xnb'), 'box ' + n); }
+  assert.equal(r.getElementById('nExtra6'), null, 'at most four extra nodes');
   assert.equal(r.getElementById('nExtra3'), null, 'unused slot absent');
   assert.ok(r.getElementById('exsw1') && r.getElementById('exsw4'), 'toggles');
   assert.equal(r.getElementById('exsw2'), null, 'no toggle without a switch');
-  const y = n => +/translate\([^,]+,([\d.]+)\)/.exec(r.getElementById('ex' + n + 'Icon').getAttribute('transform'))[1];
-  assert.ok(y(1) > 480 && y(1) === y(2) && y(1) === y(4) && y(5) > y(1), 'three per row, then the next row');
+  const xy = n => /translate\(([\d.]+),([\d.]+)\)/.exec(r.getElementById('ex' + n + 'Icon').getAttribute('transform')).slice(1).map(Number);
+  assert.ok(xy(1)[0] === xy(2)[0] && xy(2)[1] > xy(1)[1] && xy(4)[1] > xy(2)[1] && xy(5)[1] > xy(4)[1], 'one column, in order');
   r.getElementById('nExtra1').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
   assert.deepEqual(calls, [['homeassistant', 'toggle', 'switch.a']]);
+  assert.equal(c.errors.length, 0, c.errors.join(' | '));
   c.close();
 });
 

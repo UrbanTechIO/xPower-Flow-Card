@@ -1,3 +1,9 @@
+## v1.3.88-urban.12
+
+**Changes (UrbanTechIO fork)**
+
+- `node_layout: full` is now a corner layout like the Sunsynk card: solar top left, home top right, battery bottom left, grid bottom right and the inverter in the middle, joined by curved flow lines (comet style). Up to four extra loads sit in a column off the home. EV charger, backup loads and the battery charger are not shown in this layout
+
 ## v1.3.88-urban.11
 
 **New (UrbanTechIO fork)**
