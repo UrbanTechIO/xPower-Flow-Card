@@ -1332,3 +1332,19 @@ test('inverter tap opens the source popup: output switches and charge select, wi
   assert.ok(!none.el.shadowRoot.getElementById('nInv').classList.contains('ct'), 'no controls configured: inverter not tappable');
   none.close();
 });
+
+test('home glow takes the colour of the sources feeding the home', () => {
+  const stop = c => c.el.shadowRoot.getElementById('glM').children[0].style.stopColor;
+  const solar = mount(FULL, ok({ 'sensor.solar': st(2000), 'sensor.bat': st(0), 'sensor.grid': st(0), 'sensor.load': st(2000) }));
+  const onlySolar = stop(solar);
+  assert.match(onlySolar, /^rgb\(/);
+  const mix = mount(FULL, ok({ 'sensor.solar': st(1000), 'sensor.bat': st(0), 'sensor.grid': st(1000), 'sensor.load': st(2000) }));
+  const mixed = stop(mix);
+  assert.notEqual(mixed, onlySolar, 'grid share changes the colour');
+  const grid = mount(FULL, ok({ 'sensor.solar': st(0), 'sensor.bat': st(0), 'sensor.grid': st(2000), 'sensor.load': st(2000) }));
+  const [r1, g1] = onlySolar.match(/\d+/g).map(Number), [r2, g2] = mixed.match(/\d+/g).map(Number), [r3, g3] = stop(grid).match(/\d+/g).map(Number);
+  assert.ok(r1 < r2 && r2 < r3 && g1 > g2 && g2 > g3, 'solar green -> mix -> grid red');
+  const off = mount({ ...FULL, home_glow_mix: false }, ok({ 'sensor.solar': st(0), 'sensor.grid': st(2000), 'sensor.load': st(2000) }));
+  assert.equal(stop(off), 'var(--load)');
+  [solar, mix, grid, off].forEach(x => x.close());
+});

@@ -1,3 +1,9 @@
+## v1.3.88-urban.3
+
+**New (UrbanTechIO fork)**
+
+- The glow around the home follows the sources feeding it: its colour is a blend of solar green, battery orange and grid red, weighted by each source's share (the same shares as the energy source frame). `home_glow_mix: false` keeps the old fixed colour.
+
 ## v1.3.88-urban.2
 
 **New (UrbanTechIO fork)**
