@@ -1,3 +1,16 @@
+## v1.3.88-urban.11
+
+**New (UrbanTechIO fork)**
+
+- Card editor rebuilt: collapsible sections (Basics, Solar, Battery, Grid, Home and inverter, Extra loads and switches, Source control, EV charger, Weather and sun, Appearance and animation, Charts), each with a short description, entity boxes next to the options that use them, and one block per extra load (name, icon, power sensor, switch)
+- `node_layout: full`: the extra loads (up to six) go in a grid of nodes under the diagram, three per row, joined to the home by a bus line; the card grows taller. `standard` keeps the nodes around the home
+- `home_glow_mix` is in the editor
+
+**Fixes**
+
+- A switch node in the lower slot sits closer to the home
+- Power value of a switch node kept its colour when the switch was on (it turned black)
+
 ## v1.3.88-urban.10
 
 **Changes (UrbanTechIO fork)**

@@ -1,10 +1,23 @@
 // xPower Flow Card — Modern power flow card for solar hybrid inverters
 // Copyright (C) 2025 BTNBx — MIT License
-const V='1.3.88-urban.10';
+const V='1.3.88-urban.11';
 
 /* ═══════════════════════════════════════
    CHANGELOG — full history in CHANGELOG.md
    ═══════════════════════════════════════
+## v1.3.88-urban.11
+
+**New (UrbanTechIO fork)**
+
+- Card editor rebuilt: collapsible sections (Basics, Solar, Battery, Grid, Home and inverter, Extra loads and switches, Source control, EV charger, Weather and sun, Appearance and animation, Charts), each with a short description, entity boxes next to the options that use them, and one block per extra load (name, icon, power sensor, switch)
+- `node_layout: full`: the extra loads (up to six) go in a grid of nodes under the diagram, three per row, joined to the home by a bus line; the card grows taller. `standard` keeps the nodes around the home
+- `home_glow_mix` is in the editor
+
+**Fixes**
+
+- A switch node in the lower slot sits closer to the home
+- Power value of a switch node kept its colour when the switch was on (it turned black)
+
 ## v1.3.88-urban.10
 
 **Changes (UrbanTechIO fork)**
@@ -350,7 +363,7 @@ const DEFAULTS={
   flow_density:'power',
   detail:'',
   flow_style:'chevron',flow_size:0.7,flow_length:60,
-  card_style:'xpower',
+  card_style:'xpower',node_layout:'standard',
   energy_frame:true,
   glow:true,home_glow_mix:true,
   show_solar:true,
@@ -545,6 +558,8 @@ class XPowerFlowCardEditor extends HTMLElement{
     const fszVal=parseFloat(this.querySelector('#ed-fsz').value);
     cfg.flow_size=isNaN(fszVal)?0.7:Math.min(2.5,Math.max(0.5,fszVal));
     cfg.card_style=this.querySelector('#ed-cstyle').value;
+    cfg.node_layout=this.querySelector('#ed-layout').value;
+    cfg.home_glow_mix=this.querySelector('#ed-hgm').value!=='false';
     cfg.energy_frame=this.querySelector('#ed-aframe').value!=='false';delete cfg.autarky_frame;
     cfg.glow=this.querySelector('#ed-glow').value!=='false';
     cfg.show_solar=this.querySelector('#ed-pvshow').value!=='false';
@@ -625,394 +640,101 @@ class XPowerFlowCardEditor extends HTMLElement{
     const c=this._config;
     const T=EDL[lk],E=xpfE(lk);const lbl=f=>T&&FLBL[f.key]?FLBL[f.key](T):f.label;
     const selStyle='padding:8px;border:1px solid var(--divider-color);border-radius:4px;background:var(--card-background-color);color:var(--primary-text-color);width:100%;font-size:14px';
+    const used=new Set();
+    const esc=v=>this._esc(v);
+    const sel=(id,label,opts,cur,hint)=>`<div class="field"><label>${label}</label><select id="${id}" style="${selStyle}">${opts.map(o=>`<option value="${o[0]}" ${String(o[0])===String(cur)?'selected':''}>${o[1]}</option>`).join('')}</select>${hint?`<div class="hint">${hint}</div>`:''}</div>`;
+    const txt=(id,label,val,ph,hint)=>`<div class="field"><label>${label}</label><input type="text" id="${id}" value="${esc(val)}" placeholder="${esc(ph||'')}">${hint?`<div class="hint">${hint}</div>`:''}</div>`;
+    const num=(id,label,val,attrs,hint)=>`<div class="field"><label>${label}</label><input type="number" id="${id}" ${attrs||''} value="${esc(val)}">${hint?`<div class="hint">${hint}</div>`:''}</div>`;
+    const onoff=(id,label,cur,hint)=>sel(id,label,[['true',E('On')],['false',E('Off')]],cur?'true':'false',hint);
+    const ent=key=>{const f=ENTITY_FIELDS.find(x=>x.key===key);if(!f)return '';used.add(key);const v=c[key];const bad=v&&this._hass&&!this._hass.states[v];return `<div class="field"><label>${lbl(f)}</label><input type="text" id="ed-${key}" list="ed-l-${xpfKind(key)}" autocomplete="off" value="${esc(v)}" placeholder="${esc(PRESETS[c.preset||'deye']?.e[key])}"${bad?' style="border-color:#EF5350"':''}>${bad?'<div class="hint" style="color:#EF5350;opacity:1">\u26A0 '+L.invalid+'</div>':''}</div>`;};
+    const ents=keys=>`<div class="grid">${keys.map(ent).join('')}</div>`;
+    const open=this._openS||(this._openS=new Set(['basics']));
+    const sec=(k,icon,title,desc,body)=>`<details class="sec" data-k="${k}" ${open.has(k)?'open':''}><summary><span class="si">${icon}</span><span class="st"><b>${title}</b><small>${desc}</small></span></summary><div class="sb">${body}</div></details>`;
+    const iconOpts=n=>[['appliance',E('Appliances')],['heatpump',E('Heat Pump')],['garage',E('Garage/Shed')],['car',E('Car / EV charger')],['generic',E('Generic')]];
+    const exBlock=n=>{const on=!!(c['extra'+n+'_power']||c['extra'+n+'_switch']);const dn=n>3?' \u2193':'';return `<details class="sub" data-k="ex${n}" ${on||open.has('ex'+n)?'open':''}><summary>${E('Extra Consumer')} ${n}${dn}${on?' <span class="dot"></span>':''}</summary><div class="sbb"><div class="row"><div class="field"><label>${E('Extra Consumer')} ${n}${dn}: ${E('Name')}</label><input type="text" id="ed-ex${n}name" value="${esc(c['extra'+n+'_name'])}" placeholder="Auto"></div><div class="field"><label>${E('Extra Consumer')} ${n}${dn}: ${E('Icon')}</label><select id="ed-ex${n}icon" style="${selStyle}">${iconOpts().map(o=>`<option value="${o[0]}" ${c['extra'+n+'_icon']===o[0]?'selected':''}>${o[1]}</option>`).join('')}${xpfXOpt(c['extra'+n+'_icon'])}</select></div></div>${ents(['extra'+n+'_power','extra'+n+'_switch'])}</div></details>`;};
+    const body={
+      basics:`<div class="row">${sel('ed-preset',L.editor_preset,Object.keys(PRESETS).map(k=>[k,PRESETS[k].label]),c.preset)}${sel('ed-lang',L.editor_lang,[['','Auto (Home Assistant)'],['pt','Portugu\u00EAs'],['en','English'],['de','Deutsch'],['fr','Fran\u00E7ais'],['es','Espa\u00F1ol'],['it','Italiano'],['nl','Nederlands'],['pl','Polski'],['sv','Svenska']],c.language||'')}</div>
+        <div class="row">${txt('ed-inv',L.editor_inverter_name,c.inverter_name)}${sel('ed-detail',E('Detail level'),[['',E('Everything configured')],['essential',E('Essential')],['normal',E('Normal')],['technical',E('Technical')]],XPF_DETAIL[c.detail]?c.detail:'','How much the card shows: essential is the diagram only, technical adds voltages, temperatures and price.')}</div>
+        <div class="row">${sel('ed-theme',E('Theme'),[['auto','Auto'],['dark',E('Dark')],['light',E('Light')]],c.theme||'auto')}${sel('ed-cstyle',E('Card style'),[['xpower','xPower'],['ha','Home Assistant']],c.card_style==='ha'?'ha':'xpower','xPower has its own dark or light background, Home Assistant follows your theme.')}</div>
+        <div class="row">${sel('ed-layout','Node layout',[['standard','Standard (nodes around the home)'],['full','Full (extra loads in a grid under the diagram)']],c.node_layout==='full'?'full':'standard','Full gives the extra loads more room: up to three per row, the card grows taller.')}</div>`,
+      solar:`${sel('ed-pvshow',E('Solar / PV'),[['true',E('Shown')],['false',E('Hidden (no PV system)')]],c.show_solar===false?'false':'true')}${ents(['solar','solar2','solar3','pv_voltage','pv_voltage2','pv_voltage3','daily_solar'])}`,
+      battery:`<div class="row">${num('ed-cap',L.editor_capacity,c.battery_capacity??5120,'min="0"')}${num('ed-ssoc',L.editor_soc,c.shutdown_soc??20,'min="0" max="100"')}</div>
+        <div class="row">${sel('ed-bpol',L.editor_bat_pol,[['negative',L.charging+' (Deye, Sunsynk, Fronius, Growatt, Solis)'],['positive',L.charging+' (Huawei, SolarEdge, Victron)']],c.bat_polarity)}${sel('ed-chgbat',E('Charger included in battery power'),[['true',E('Yes (shunt / BMS)')],['false',E('No (inverter only)')]],c.charger_in_battery===false?'false':'true')}</div>
+        ${ents(['battery','battery_charge','battery_discharge','soc','battery_voltage','battery_temperature','reserve_entity','daily_charge','daily_discharge','charger_ac_power','charger_dc_power'])}`,
+      grid:`<div class="row">${sel('ed-gpol',L.editor_grid_pol,[['positive',L.importing+' (Deye, Sunsynk, Fronius, Growatt, Victron, Solis)'],['negative',L.exporting+' (Huawei, SolarEdge)']],c.grid_polarity)}${num('ed-gth',E('Grid min. (W)'),c.grid_threshold??0,'min="0"')}</div>
+        ${ents(['grid','grid_voltage','grid_voltage_l2','grid_voltage_l3','frequency','grid_status','daily_import','daily_export','price_sensor','import_cost','export_cost','grid_meter'])}
+        <div class="row">${sel('ed-gmpol',E('Main meter polarity'),[['',E('Same as grid')],['positive',L.importing],['negative',L.exporting]],c.grid_meter_polarity||'')}</div>`,
+      home:`${ents(['load','inverter_power','temperature','indoor_temp','daily_load'])}
+        <h5>${E('Backup loads')}</h5>
+        <div class="row">${txt('ed-bkname',E('Backup loads')+': '+E('Name'),c.backup_name,'Auto')}${txt('ed-bkicon',E('Backup loads icon'),c.backup_icon,'mdi:\u2026 or /local/\u2026')}${sel('ed-bkin',E('Backup loads included in home power'),[['true',E('Yes')],['false',E('No')]],c.backup_in_load===false?'false':'true')}</div>${ents(['backup_power'])}
+        <h5>Icons</h5>
+        <div class="row">${txt('ed-gicon',E('Grid icon'),c.grid_icon,'mdi:\u2026 or /local/\u2026')}${txt('ed-licon',E('Home icon'),c.load_icon,'mdi:\u2026 or /local/\u2026')}${txt('ed-iicon',E('Inverter icon'),c.inverter_icon,'mdi:\u2026 or /local/\u2026')}</div>`,
+      weather:ents(['weather_entity','weather_temp','weather_humidity','sun_entity']),
+      extras:`<div class="hint" style="margin-bottom:8px">Add up to six extra loads. Give a power sensor, a switch, or both. With a switch the node shows a toggle: tap to switch, press and hold for details.</div>${[1,2,3,4,5,6].map(exBlock).join('')}`,
+      ev:`${ents(['ev_power','ev_soc','daily_ev'])}<div class="row">${sel('ed-evpos',E('EV charger position'),[['inverter',E('Home side (behind the inverter)')],['upstream_bus',E('Grid side (shared bus)')]],c.ev_position==='upstream_bus'?'upstream_bus':'inverter')}</div>`,
+      sources:`<div class="hint" style="margin-bottom:8px">Tap the inverter in the card to open a popup that changes the inverter's output source and charge source. Fill in the entities your inverter exposes.</div>${ents(['output_source_battery','output_source_solar','output_source_utility','charge_source','inverter_mode'])}`,
+      look:`<div class="row">${onoff('ed-aframe',E('Energy source frame'),c.energy_frame!==false,'The coloured border around the card, split by the sources feeding the home.')}${onoff('ed-glow',E('Node glow'),c.glow!==false)}${onoff('ed-hgm','Home glow follows sources',c.home_glow_mix!==false,'The glow around the home blends solar, battery and grid colours by their share.')}</div>
+        <div class="row">${num('ed-fsize',E('Values font (px)'),c.font_size??24,'min="10" max="48"')}${num('ed-mps',E('MPPT text scale'),c.mppt_scale??1,'min="0.8" max="1.6" step="0.1"')}</div>
+        <h5>Animation</h5>
+        <div class="row">${sel('ed-anim',E('Animations'),[['auto','Auto'],['always',E('Always')],['off',E('Off')]],c.animations==='always'||c.animations==='off'?c.animations:'auto')}${sel('ed-fsty',E('Flow style'),[['chevron',E('Chevrons')],['comet',E('Comet')]],c.flow_style==='comet'?'comet':'chevron')}${num('ed-fsz',E('Flow size'),c.flow_size??0.7,'min="0.5" max="2.5" step="0.1"')}</div>
+        <div class="row">${sel('ed-fspd',E('Flow speed'),[['proportional',E('Proportional to power')],['synced',E('Synced')]],c.flow_speed==='synced'?'synced':'proportional')}${sel('ed-fdens',E('Flow density'),[['power',E('Proportional to power')],['full',E('Full')]],c.flow_density==='full'?'full':'power')}</div>
+        <h5>Units</h5>
+        <div class="row">${sel('ed-punit',E('Sensor power unit'),[['auto','Auto'],['W','W'],['kW','kW']],c.power_unit||'auto')}${sel('ed-tunit',E('Temp. unit'),[['auto','Auto'],['C','\u00B0C'],['F','\u00B0F']],c.temp_unit||'auto')}</div>`,
+      charts:`<div class="row">${sel('ed-ech',E('Energy chart'),[['top',E('Top')],['bottom',E('Bottom')],['off',E('Off')]],c.energy_chart||'bottom')}${sel('ed-bch',E('Battery chart'),[['top',E('Top')],['bottom',E('Bottom')],['off',E('Off')]],c.battery_chart||'off')}</div>
+        <div class="row">${sel('ed-sfc',E('Solar forecast (chart)'),[['true',E('On')],['false',E('Off')]],c.solar_forecast===false?'false':'true')}${sel('ed-compact','Charts',[['false','Shown'],['true','Hidden (diagram only)']],c.compact?'true':'false')}</div>`,
+    };
+    const rest=ENTITY_FIELDS.map(f=>f.key).filter(k=>!used.has(k));
     this.innerHTML=`
     <style>
-      .editor{font-family:-apple-system,sans-serif;padding:16px}
-      .editor h3{margin:0 0 12px;font-size:14px;font-weight:600;color:var(--primary-text-color);border-bottom:1px solid var(--divider-color);padding-bottom:8px}
-      .editor h4{margin:16px 0 8px;font-size:12px;font-weight:600;color:var(--secondary-text-color);text-transform:uppercase;letter-spacing:0.05em}
+      .editor{font-family:-apple-system,sans-serif;padding:12px}
+      .editor h3{margin:0 0 4px;font-size:15px;font-weight:600;color:var(--primary-text-color)}
+      .editor .sub0{font-size:12px;color:var(--secondary-text-color);margin:0 0 12px}
+      .editor h5{margin:14px 0 6px;font-size:11px;font-weight:600;color:var(--secondary-text-color);text-transform:uppercase;letter-spacing:0.05em}
       .field{margin-bottom:8px}
       .field label{display:block;font-size:12px;color:var(--secondary-text-color);margin-bottom:4px}
-      .field input,.field select{width:100%;padding:8px;border:1px solid var(--divider-color,rgba(255,255,255,0.15));border-radius:4px;background:var(--card-background-color,#1c1e21);color:var(--primary-text-color);font-size:14px;box-sizing:border-box;min-height:38px}
+      .field input,.field select{width:100%;padding:8px;border:1px solid var(--divider-color,rgba(255,255,255,0.15));border-radius:6px;background:var(--card-background-color,#1c1e21);color:var(--primary-text-color);font-size:14px;box-sizing:border-box;min-height:38px}
       .row{display:flex;flex-wrap:wrap;gap:0 12px}
-      .row .field{flex:1 1 130px;min-width:0}
-      .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-      .hint{font-size:10px;color:var(--secondary-text-color);opacity:0.6;margin-top:2px}
+      .row .field{flex:1 1 150px;min-width:0}
+      .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+      @media(max-width:520px){.grid{grid-template-columns:1fr}}
+      .hint{font-size:11px;color:var(--secondary-text-color);opacity:0.7;margin-top:3px;line-height:1.35}
+      details.sec{border:1px solid var(--divider-color,rgba(255,255,255,0.12));border-radius:10px;margin-bottom:8px;background:var(--card-background-color,transparent);overflow:hidden}
+      details.sec>summary{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;list-style:none;user-select:none}
+      details.sec>summary::-webkit-details-marker{display:none}
+      details.sec>summary::after{content:'\u25B8';margin-left:auto;opacity:.5;transition:transform .15s}
+      details.sec[open]>summary::after{transform:rotate(90deg)}
+      details.sec[open]>summary{border-bottom:1px solid var(--divider-color,rgba(255,255,255,0.12))}
+      .si{font-size:20px;width:26px;text-align:center}
+      .st{display:flex;flex-direction:column;gap:1px;min-width:0}
+      .st b{font-size:14px;font-weight:600;color:var(--primary-text-color)}
+      .st small{font-size:11px;color:var(--secondary-text-color);font-weight:400}
+      .sb{padding:12px 14px 6px}
+      details.sub{border:1px solid var(--divider-color,rgba(255,255,255,0.1));border-radius:8px;margin-bottom:6px}
+      details.sub>summary{padding:9px 12px;cursor:pointer;font-size:13px;font-weight:600;color:var(--primary-text-color);list-style:none}
+      details.sub>summary::-webkit-details-marker{display:none}
+      details.sub>summary::before{content:'\u25B8';display:inline-block;width:14px;opacity:.5}
+      details.sub[open]>summary::before{content:'\u25BE'}
+      .sbb{padding:4px 12px 4px}
+      .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#66BB6A;margin-left:6px}
     </style>
     <div class="editor">
       <h3>${L.editor_title} <span style="font-size:10px;opacity:0.4">v${V}</span></h3>
-
-      <div class="row">
-        <div class="field">
-          <label>${L.editor_preset}</label>
-          <select id="ed-preset" style="${selStyle}">
-            ${Object.keys(PRESETS).map(k=>`<option value="${k}" ${c.preset===k?'selected':''}>${PRESETS[k].label}</option>`).join('')}
-          </select>
-        </div>
-        <div class="field">
-          <label>${L.editor_lang}</label>
-          <select id="ed-lang" style="${selStyle}">
-            <option value="" ${!c.language?'selected':''}>Auto (Home Assistant)</option>
-            <option value="pt" ${c.language==='pt'?'selected':''}>Portugu\u00EAs</option>
-            <option value="en" ${c.language==='en'?'selected':''}>English</option>
-            <option value="de" ${c.language==='de'?'selected':''}>Deutsch</option>
-            <option value="fr" ${c.language==='fr'?'selected':''}>Fran\u00E7ais</option>
-            <option value="es" ${c.language==='es'?'selected':''}>Espa\u00F1ol</option>
-            <option value="it" ${c.language==='it'?'selected':''}>Italiano</option>
-            <option value="nl" ${c.language==='nl'?'selected':''}>Nederlands</option>
-            <option value="pl" ${c.language==='pl'?'selected':''}>Polski</option>
-            <option value="sv" ${c.language==='sv'?'selected':''}>Svenska</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="row">
-        <div class="field">
-          <label>${E('Grid icon')}</label>
-          <input type="text" id="ed-gicon" value="${this._esc(c.grid_icon)}" placeholder="mdi:… or /local/…">
-        </div>
-        <div class="field">
-          <label>${E('Home icon')}</label>
-          <input type="text" id="ed-licon" value="${this._esc(c.load_icon)}" placeholder="mdi:… or /local/…">
-        </div>
-        <div class="field">
-          <label>${E('Inverter icon')}</label>
-          <input type="text" id="ed-iicon" value="${this._esc(c.inverter_icon)}" placeholder="mdi:… or /local/…">
-        </div>
-      </div>
-      <div class="row">
-        <div class="field">
-          <label>${L.editor_inverter_name}</label>
-          <input type="text" id="ed-inv" value="${this._esc(c.inverter_name)}">
-        </div>
-        <div class="field">
-          <label>${E('Theme')}</label>
-          <select id="ed-theme" style="${selStyle}">
-            <option value="auto" ${c.theme==='auto'?'selected':''}>Auto</option>
-            <option value="dark" ${c.theme==='dark'?'selected':''}>${E('Dark')}</option>
-            <option value="light" ${c.theme==='light'?'selected':''}>${E('Light')}</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>${E('Card style')}</label>
-          <select id="ed-cstyle" style="${selStyle}">
-            <option value="xpower" ${c.card_style!=='ha'?'selected':''}>xPower</option>
-            <option value="ha" ${c.card_style==='ha'?'selected':''}>Home Assistant</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>${E('Energy source frame')}</label>
-          <select id="ed-aframe" style="${selStyle}">
-            <option value="true" ${c.energy_frame!==false?'selected':''}>${E('On')}</option>
-            <option value="false" ${c.energy_frame===false?'selected':''}>${E('Off')}</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>${E('Node glow')}</label>
-          <select id="ed-glow" style="${selStyle}">
-            <option value="true" ${c.glow!==false?'selected':''}>${E('On')}</option>
-            <option value="false" ${c.glow===false?'selected':''}>${E('Off')}</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>${E('Solar / PV')}</label>
-          <select id="ed-pvshow" style="${selStyle}">
-            <option value="true" ${c.show_solar!==false?'selected':''}>${E('Shown')}</option>
-            <option value="false" ${c.show_solar===false?'selected':''}>${E('Hidden (no PV system)')}</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>${E('Charger included in battery power')}</label>
-          <select id="ed-chgbat" style="${selStyle}">
-            <option value="true" ${c.charger_in_battery!==false?'selected':''}>${E('Yes (shunt / BMS)')}</option>
-            <option value="false" ${c.charger_in_battery===false?'selected':''}>${E('No (inverter only)')}</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>${E('Layout')}</label>
-          <select id="ed-compact" style="${selStyle}">
-            <option value="false" ${!c.compact?'selected':''}>${E('Full')}</option>
-            <option value="true" ${c.compact?'selected':''}>${E('Compact')}</option>
-          </select>
-        </div>
-      </div>
-
-      <h4>${L.editor_polarity}</h4>
-      <div class="row">
-        <div class="field">
-          <label>${L.editor_bat_pol}</label>
-          <select id="ed-bpol" style="${selStyle}">
-            <option value="negative" ${c.bat_polarity==='negative'?'selected':''}>${L.charging} (Deye, Sunsynk, Fronius, Growatt, Solis)</option>
-            <option value="positive" ${c.bat_polarity==='positive'?'selected':''}>${L.charging} (Huawei, SolarEdge, Victron)</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>${L.editor_grid_pol}</label>
-          <select id="ed-gpol" style="${selStyle}">
-            <option value="positive" ${c.grid_polarity==='positive'?'selected':''}>${L.importing} (Deye, Sunsynk, Fronius, Growatt, Victron, Solis)</option>
-            <option value="negative" ${c.grid_polarity==='negative'?'selected':''}>${L.exporting} (Huawei, SolarEdge)</option>
-          </select>
-        </div>
-      </div>
-
-      <h4>${L.editor_options}</h4>
-      <div class="row">
-        <div class="field">
-          <label>${L.editor_soc}</label>
-          <input type="number" id="ed-ssoc" min="0" max="100" value="${this._esc(c.shutdown_soc??20)}">
-        </div>
-        <div class="field">
-          <label>${L.editor_capacity}</label>
-          <input type="number" id="ed-cap" min="0" value="${this._esc(c.battery_capacity??5120)}">
-        </div>
-        <div class="field">
-          <label>${E('Grid min. (W)')}</label>
-          <input type="number" id="ed-gth" min="0" value="${this._esc(c.grid_threshold??0)}">
-        </div>
-        <div class="field">
-          <label>${E('Animations')}</label>
-          <select id="ed-anim" style="${selStyle}">
-            <option value="auto" ${c.animations!=='always'&&c.animations!=='off'?'selected':''}>Auto</option>
-            <option value="always" ${c.animations==='always'?'selected':''}>${E('Always')}</option>
-            <option value="off" ${c.animations==='off'?'selected':''}>${E('Off')}</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>${E('Flow speed')}</label>
-          <select id="ed-fspd" style="${selStyle}">
-            <option value="proportional" ${c.flow_speed!=='synced'?'selected':''}>${E('Proportional to power')}</option>
-            <option value="synced" ${c.flow_speed==='synced'?'selected':''}>${E('Synced')}</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>${E('Flow density')}</label>
-          <select id="ed-fdens" style="${selStyle}">
-            <option value="power" ${c.flow_density!=='full'?'selected':''}>${E('Proportional to power')}</option>
-            <option value="full" ${c.flow_density==='full'?'selected':''}>${E('Full')}</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>${E('Detail level')}</label>
-          <select id="ed-detail" style="${selStyle}">
-            <option value="" ${!XPF_DETAIL[c.detail]?'selected':''}>${E('Everything configured')}</option>
-            <option value="essential" ${c.detail==='essential'?'selected':''}>${E('Essential')}</option>
-            <option value="normal" ${c.detail==='normal'?'selected':''}>${E('Normal')}</option>
-            <option value="technical" ${c.detail==='technical'?'selected':''}>${E('Technical')}</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>${E('Sensor power unit')}</label>
-          <select id="ed-punit" style="${selStyle}">
-            <option value="auto" ${(c.power_unit||'auto')==='auto'?'selected':''}>Auto</option>
-            <option value="W" ${c.power_unit==='W'?'selected':''}>W</option>
-            <option value="kW" ${c.power_unit==='kW'?'selected':''}>kW</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>${E('Temp. unit')}</label>
-          <select id="ed-tunit" style="${selStyle}">
-            <option value="auto" ${(c.temp_unit||'auto')==='auto'?'selected':''}>Auto</option>
-            <option value="C" ${c.temp_unit==='C'?'selected':''}>°C</option>
-            <option value="F" ${c.temp_unit==='F'?'selected':''}>°F</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>${E('Energy chart')}</label>
-          <select id="ed-ech" style="${selStyle}">
-            <option value="top" ${(c.energy_chart||'bottom')==='top'?'selected':''}>${E('Top')}</option>
-            <option value="bottom" ${(c.energy_chart||'bottom')==='bottom'?'selected':''}>${E('Bottom')}</option>
-            <option value="off" ${(c.energy_chart||'bottom')==='off'?'selected':''}>${E('Off')}</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>${E('Values font (px)')}</label>
-          <input type="number" id="ed-fsize" min="10" max="48" value="${this._esc(c.font_size??24)}">
-        </div>
-      </div>
-      <div class="row">
-        <div class="field">
-          <label>${E('MPPT text scale')}</label>
-          <input type="number" id="ed-mps" min="0.8" max="1.6" step="0.1" value="${this._esc(c.mppt_scale??1)}">
-        </div>
-      </div>
-      <div class="row">
-        <div class="field">
-          <label>${E('Battery chart')}</label>
-          <select id="ed-bch" style="${selStyle}">
-            <option value="top" ${(c.battery_chart||'off')==='top'?'selected':''}>${E('Top')}</option>
-            <option value="bottom" ${(c.battery_chart||'off')==='bottom'?'selected':''}>${E('Bottom')}</option>
-            <option value="off" ${(c.battery_chart||'off')==='off'?'selected':''}>${E('Off')}</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>${E('Solar forecast (chart)')}</label>
-          <select id="ed-sfc" style="${selStyle}">
-            <option value="true" ${c.solar_forecast!==false?'selected':''}>${E('On')}</option>
-            <option value="false" ${c.solar_forecast===false?'selected':''}>${E('Off')}</option>
-          </select>
-        </div>
-      </div>
-      <div class="row">
-        <div class="field">
-          <label>${E('Flow style')}</label>
-          <select id="ed-fsty" style="${selStyle}">
-            <option value="chevron" ${c.flow_style!=='comet'?'selected':''}>${E('Chevrons')}</option>
-            <option value="comet" ${c.flow_style==='comet'?'selected':''}>${E('Comet')}</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>${E('Flow size')}</label>
-          <input type="number" id="ed-fsz" min="0.5" max="2.5" step="0.1" value="${this._esc(c.flow_size??0.7)}">
-        </div>
-      </div>
-      <div class="row">
-        <div class="field">
-          <label>${E('Extra Consumer')} 1: ${E('Name')}</label>
-          <input type="text" id="ed-ex1name" value="${this._esc(c.extra1_name)}" placeholder="Auto">
-        </div>
-        <div class="field">
-          <label>${E('Extra Consumer')} 1: ${E('Icon')}</label>
-          <select id="ed-ex1icon" style="${selStyle}">
-            <option value="appliance" ${c.extra1_icon==='appliance'?'selected':''}>${E('Appliances')}</option>
-            <option value="heatpump" ${c.extra1_icon==='heatpump'?'selected':''}>${E('Heat Pump')}</option>
-            <option value="garage" ${c.extra1_icon==='garage'?'selected':''}>${E('Garage/Shed')}</option>
-            <option value="car" ${c.extra1_icon==='car'?'selected':''}>${E('Car / EV charger')}</option>
-            <option value="generic" ${c.extra1_icon==='generic'?'selected':''}>${E('Generic')}</option>
-            ${xpfXOpt(c.extra1_icon)}
-          </select>
-        </div>
-      </div>
-      <div class="row">
-        <div class="field">
-          <label>${E('Extra Consumer')} 2: ${E('Name')}</label>
-          <input type="text" id="ed-ex2name" value="${this._esc(c.extra2_name)}" placeholder="Auto">
-        </div>
-        <div class="field">
-          <label>${E('Extra Consumer')} 2: ${E('Icon')}</label>
-          <select id="ed-ex2icon" style="${selStyle}">
-            <option value="appliance" ${c.extra2_icon==='appliance'?'selected':''}>${E('Appliances')}</option>
-            <option value="heatpump" ${c.extra2_icon==='heatpump'?'selected':''}>${E('Heat Pump')}</option>
-            <option value="garage" ${c.extra2_icon==='garage'?'selected':''}>${E('Garage/Shed')}</option>
-            <option value="car" ${c.extra2_icon==='car'?'selected':''}>${E('Car / EV charger')}</option>
-            <option value="generic" ${c.extra2_icon==='generic'?'selected':''}>${E('Generic')}</option>
-            ${xpfXOpt(c.extra2_icon)}
-          </select>
-        </div>
-      </div>
-      <div class="row">
-        <div class="field">
-          <label>${E('Extra Consumer')} 3: ${E('Name')}</label>
-          <input type="text" id="ed-ex3name" value="${this._esc(c.extra3_name)}" placeholder="Auto">
-        </div>
-        <div class="field">
-          <label>${E('Extra Consumer')} 3: ${E('Icon')}</label>
-          <select id="ed-ex3icon" style="${selStyle}">
-            <option value="appliance" ${c.extra3_icon==='appliance'?'selected':''}>${E('Appliances')}</option>
-            <option value="heatpump" ${c.extra3_icon==='heatpump'?'selected':''}>${E('Heat Pump')}</option>
-            <option value="garage" ${c.extra3_icon==='garage'?'selected':''}>${E('Garage/Shed')}</option>
-            <option value="car" ${c.extra3_icon==='car'?'selected':''}>${E('Car / EV charger')}</option>
-            <option value="generic" ${c.extra3_icon==='generic'?'selected':''}>${E('Generic')}</option>
-            ${xpfXOpt(c.extra3_icon)}
-          </select>
-        </div>
-      </div>
-      <div class="row">
-        <div class="field">
-          <label>${E('Extra Consumer')} 4 \u2193: ${E('Name')}</label>
-          <input type="text" id="ed-ex4name" value="${this._esc(c.extra4_name)}" placeholder="Auto">
-        </div>
-        <div class="field">
-          <label>${E('Extra Consumer')} 4 \u2193: ${E('Icon')}</label>
-          <select id="ed-ex4icon" style="${selStyle}">
-            <option value="appliance" ${c.extra4_icon==='appliance'?'selected':''}>${E('Appliances')}</option>
-            <option value="heatpump" ${c.extra4_icon==='heatpump'?'selected':''}>${E('Heat Pump')}</option>
-            <option value="garage" ${c.extra4_icon==='garage'?'selected':''}>${E('Garage/Shed')}</option>
-            <option value="car" ${c.extra4_icon==='car'?'selected':''}>${E('Car / EV charger')}</option>
-            <option value="generic" ${c.extra4_icon==='generic'?'selected':''}>${E('Generic')}</option>
-            ${xpfXOpt(c.extra4_icon)}
-          </select>
-        </div>
-      </div>
-      <div class="row">
-        <div class="field">
-          <label>${E('Extra Consumer')} 5 \u2193: ${E('Name')}</label>
-          <input type="text" id="ed-ex5name" value="${this._esc(c.extra5_name)}" placeholder="Auto">
-        </div>
-        <div class="field">
-          <label>${E('Extra Consumer')} 5 \u2193: ${E('Icon')}</label>
-          <select id="ed-ex5icon" style="${selStyle}">
-            <option value="appliance" ${c.extra5_icon==='appliance'?'selected':''}>${E('Appliances')}</option>
-            <option value="heatpump" ${c.extra5_icon==='heatpump'?'selected':''}>${E('Heat Pump')}</option>
-            <option value="garage" ${c.extra5_icon==='garage'?'selected':''}>${E('Garage/Shed')}</option>
-            <option value="car" ${c.extra5_icon==='car'?'selected':''}>${E('Car / EV charger')}</option>
-            <option value="generic" ${c.extra5_icon==='generic'?'selected':''}>${E('Generic')}</option>
-            ${xpfXOpt(c.extra5_icon)}
-          </select>
-        </div>
-      </div>
-      <div class="row">
-        <div class="field">
-          <label>${E('Extra Consumer')} 6 \u2193: ${E('Name')}</label>
-          <input type="text" id="ed-ex6name" value="${this._esc(c.extra6_name)}" placeholder="Auto">
-        </div>
-        <div class="field">
-          <label>${E('Extra Consumer')} 6 \u2193: ${E('Icon')}</label>
-          <select id="ed-ex6icon" style="${selStyle}">
-            <option value="appliance" ${c.extra6_icon==='appliance'?'selected':''}>${E('Appliances')}</option>
-            <option value="heatpump" ${c.extra6_icon==='heatpump'?'selected':''}>${E('Heat Pump')}</option>
-            <option value="garage" ${c.extra6_icon==='garage'?'selected':''}>${E('Garage/Shed')}</option>
-            <option value="car" ${c.extra6_icon==='car'?'selected':''}>${E('Car / EV charger')}</option>
-            <option value="generic" ${c.extra6_icon==='generic'?'selected':''}>${E('Generic')}</option>
-            ${xpfXOpt(c.extra6_icon)}
-          </select>
-        </div>
-      </div>
-      <div class="row">
-        <div class="field">
-          <label>${E('Backup loads')}: ${E('Name')}</label>
-          <input type="text" id="ed-bkname" value="${this._esc(c.backup_name)}" placeholder="Auto">
-        </div>
-        <div class="field">
-          <label>${E('Backup loads icon')}</label>
-          <input type="text" id="ed-bkicon" value="${this._esc(c.backup_icon)}" placeholder="mdi:… or /local/…">
-        </div>
-        <div class="field">
-          <label>${E('Backup loads included in home power')}</label>
-          <select id="ed-bkin" style="${selStyle}">
-            <option value="true" ${c.backup_in_load!==false?'selected':''}>${E('Yes')}</option>
-            <option value="false" ${c.backup_in_load===false?'selected':''}>${E('No')}</option>
-          </select>
-        </div>
-      </div>
-      <div class="row">
-        <div class="field">
-          <label>${E('EV charger position')}</label>
-          <select id="ed-evpos" style="${selStyle}">
-            <option value="inverter" ${c.ev_position!=='upstream_bus'?'selected':''}>${E('Home side (behind the inverter)')}</option>
-            <option value="upstream_bus" ${c.ev_position==='upstream_bus'?'selected':''}>${E('Grid side (shared bus)')}</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>${E('Main meter polarity')}</label>
-          <select id="ed-gmpol" style="${selStyle}">
-            <option value="" ${!c.grid_meter_polarity?'selected':''}>${E('Same as grid')}</option>
-            <option value="positive" ${c.grid_meter_polarity==='positive'?'selected':''}>${L.importing}</option>
-            <option value="negative" ${c.grid_meter_polarity==='negative'?'selected':''}>${L.exporting}</option>
-          </select>
-        </div>
-      </div>
-
-      <h4>${L.editor_entities} <button id="ed-auto" type="button" style="float:right;margin-top:-4px;padding:4px 10px;font-size:11px;border:1px solid var(--divider-color,rgba(255,255,255,0.15));border-radius:4px;background:var(--card-background-color,#1c1e21);color:var(--primary-text-color);cursor:pointer">\u26A1 ${L.autodetect}</button></h4>
+      <div class="sub0">Open a section to change it. Entity boxes suggest matching sensors as you type. <button id="ed-auto" type="button" style="padding:4px 10px;font-size:11px;border:1px solid var(--divider-color,rgba(255,255,255,0.15));border-radius:6px;background:var(--card-background-color,#1c1e21);color:var(--primary-text-color);cursor:pointer">\u26A1 ${L.autodetect}</button></div>
       ${this._lists()}
-      <div class="grid">
-        ${ENTITY_FIELDS.map(f=>{const v=c[f.key];const bad=v&&this._hass&&!this._hass.states[v];return `
-          <div class="field">
-            <label>${lbl(f)}</label>
-            <input type="text" id="ed-${f.key}" list="ed-l-${xpfKind(f.key)}" autocomplete="off" value="${this._esc(v)}" placeholder="${this._esc(PRESETS[c.preset||'deye']?.e[f.key])}"${bad?' style="border-color:#EF5350"':''}>
-            ${bad?'<div class="hint" style="color:#EF5350;opacity:1">\u26A0 '+L.invalid+'</div>':''}
-          </div>
-        `;}).join('')}
-      </div>
+      ${sec('basics','\u2699\uFE0F','Basics','Inverter brand, language, look and node layout',body.basics)}
+      ${sec('solar','\u2600\uFE0F','Solar','PV power, voltage and daily energy',body.solar)}
+      ${sec('battery','\uD83D\uDD0B','Battery','Capacity, reserve, polarity and sensors',body.battery)}
+      ${sec('grid','\uD83D\uDDFC','Grid','Grid power, voltage, status, price and cost',body.grid)}
+      ${sec('home','\uD83C\uDFE0','Home and inverter','Home load, inverter, backup loads and icons',body.home)}
+      ${sec('extras','\uD83D\uDD0C','Extra loads and switches','Up to six extra nodes, each with an optional toggle',body.extras)}
+      ${sec('sources','\uD83D\uDD00','Source control','Change output and charge source from the inverter popup',body.sources)}
+      ${sec('ev','\uD83D\uDE97','EV charger','Power, car charge and wiring position',body.ev)}
+      ${sec('weather','\u26C5','Weather and sun','Outdoor temperature, humidity and the sun ring',body.weather)}
+      ${sec('look','\uD83C\uDFA8','Appearance and animation','Frame, glow, fonts, flow animation and units',body.look)}
+      ${sec('charts','\uD83D\uDCC8','Charts','Energy chart, battery chart and forecast',body.charts)}
+      ${rest.length?sec('other','\u2795','Other entities','',ents(rest)):''}
     </div>`;
+    {const ed=this.querySelector('.editor');ed.querySelectorAll('details[data-k]').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)open.add(d.dataset.k);else open.delete(d.dataset.k);}));}
     this.querySelector('.editor').addEventListener('change',this._onchange);
     const ab=this.querySelector('#ed-auto');if(ab)ab.addEventListener('click',()=>this._autoDetect());
   }
@@ -1230,12 +952,13 @@ this._drawSparks();this._schedule();}catch(e){console.warn('xPower history:',e);
 this._histErr=(this._histErr||0)+1;this._histLastLoad=Date.now()-HIST_INTERVAL+Math.min(HIST_INTERVAL,15000*2**this._histErr);}finally{this._histLoading=false;}}
 
 // Without solar the top of the diagram is cropped: T = first visible row (inner coordinates), pills move down to it
-_lay(){const c=this._c;if(!this._ns)return {y:-8,h:478,w:'translate(-20,0)',p:'translate(-20,27)'};const d=c.detail,hW=d!=='essential'&&!!(c.weather_temp||c.weather_humidity||c.weather_entity),hP=d!=='essential'&&d!=='normal'&&!!c.price_sensor;let T=(c.extra2_power||c.extra2_switch)?66:((c.extra1_power||c.extra1_switch)||(c.extra3_power||c.extra3_switch))?126:176;if(hW||hP)T=Math.min(T,150);const y=+(10+0.95*T).toFixed(1);return {y,h:+(470-y).toFixed(1),w:'translate(-20,'+(T+6)+')',p:'translate('+(hW?90:-20)+','+(T+6)+')'};}
+_lay(){const r=this._lay0(),f=this._fx();if(f)r.h=+(f.bottom-r.y).toFixed(1);return r;}
+_lay0(){const c=this._c,fu=this._full();if(!this._ns)return {y:-8,h:478,w:'translate(-20,0)',p:'translate(-20,27)'};const d=c.detail,hW=d!=='essential'&&!!(c.weather_temp||c.weather_humidity||c.weather_entity),hP=d!=='essential'&&d!=='normal'&&!!c.price_sensor;let T=!fu&&(c.extra2_power||c.extra2_switch)?66:!fu&&((c.extra1_power||c.extra1_switch)||(c.extra3_power||c.extra3_switch))?126:176;if(hW||hP)T=Math.min(T,150);const y=+(10+0.95*T).toFixed(1);return {y,h:+(470-y).toFixed(1),w:'translate(-20,'+(T+6)+')',p:'translate('+(hW?90:-20)+','+(T+6)+')'};}
 // Extra consumers 4-6 branch down from the home, mirroring 1-3 above it. Slots: left / centre / right; the EV node keeps the centre when set
 // EV charger on the grid side (#58): wired between the main meter and the inverter, on a shared bus
 _evBus(){const c=this._c;return c.ev_position==='upstream_bus'&&!!(c.ev_power||c.ev_soc);}
 _xdSlots(){const c=this._c,n=[4,5,6].filter(k=>(c['extra'+k+'_power']||c['extra'+k+'_switch']));const ev=!!(c.ev_power||c.ev_soc)&&!this._evBus();const pos=ev?['L','R']:n.length===1?['C']:n.length===2?['L','R']:['L','C','R'];const o={};n.forEach((k,i)=>{if(pos[i])o[k]=pos[i];});return o;}
-_xdown(){const S=this._xdSlots();let o='';for(const k in S){const P=S[k],d=P==='L'?'M434,304 L434,338 L381,338':P==='R'?'M434,304 L434,338 L487,338':'M434,304 L434,388',x=P==='L'?369:P==='R'?499:434,iy=P==='C'?400:338,ly=P==='C'?424:316,val=P==='C'?'<text x="410" y="400" style="fill:var(--load);font-size:13px;font-weight:600;text-anchor:end;dominant-baseline:middle" id="ex'+k+'val"></text>':'<text x="'+x+'" y="361" class="vm" style="fill:var(--load);font-size:13px" id="ex'+k+'val"></text>';if(this._c['extra'+k+'_switch']){o+=this._xsn(k,P==='L'?346:P==='R'?466:434,P==='C'?400:338,P==='L'?'M434,304 L434,338 L406,338':P==='R'?'M434,304 L434,315':'M434,304 L434,377');continue;}o+='<g id="nExtra'+k+'" class="ct" style="display:none"><path class="fl" d="'+d+'"/><path id="fex'+k+'" class="fa" d="'+d+'" pathLength="100" opacity="0"/>'+(this._cv?this._cv('fex'+k,d):'')+'<text x="'+x+'" y="'+ly+'" class="vl" id="ex'+k+'lbl" font-size="8"></text><g id="ex'+k+'Icon" transform="translate('+x+','+iy+') scale(1.2)">'+this._xci(k)+'</g>'+val+'</g>';}return o;}
+_xdown(){const S=this._xdSlots();let o='';for(const k in S){const P=S[k],d=P==='L'?'M434,304 L434,338 L381,338':P==='R'?'M434,304 L434,338 L487,338':'M434,304 L434,388',x=P==='L'?369:P==='R'?499:434,iy=P==='C'?400:338,ly=P==='C'?424:316,val=P==='C'?'<text x="410" y="400" style="fill:var(--load);font-size:13px;font-weight:600;text-anchor:end;dominant-baseline:middle" id="ex'+k+'val"></text>':'<text x="'+x+'" y="361" class="vm" style="fill:var(--load);font-size:13px" id="ex'+k+'val"></text>';if(this._c['extra'+k+'_switch']){o+=this._xsn(k,P==='L'?346:P==='R'?466:434,P==='C'?345:338,P==='L'?'M434,304 L434,338 L406,338':P==='R'?'M434,304 L434,315':'M434,304 L434,322');continue;}o+='<g id="nExtra'+k+'" class="ct" style="display:none"><path class="fl" d="'+d+'"/><path id="fex'+k+'" class="fa" d="'+d+'" pathLength="100" opacity="0"/>'+(this._cv?this._cv('fex'+k,d):'')+'<text x="'+x+'" y="'+ly+'" class="vl" id="ex'+k+'lbl" font-size="8"></text><g id="ex'+k+'Icon" transform="translate('+x+','+iy+') scale(1.2)">'+this._xci(k)+'</g>'+val+'</g>';}return o;}
 _bki(){const v=this._c.backup_icon;if(v&&(xpfIsImg(v)||xpfIsIco(v)))return xpfCI(v,0,0,22,'var(--load)','');return '<path d="M0,-11 L9,-7.5 V-1 C9,5 5,9.5 0,11.5 C-5,9.5 -9,5 -9,-1 V-7.5 Z" fill="var(--load)" opacity="0.6"/><path d="M1.5,-7 L-4,1 H-0.5 L-1.5,7 L4,-1 H0.5 Z" fill="#fff"/>';}
 _xci(n){const v=this._c['extra'+n+'_icon'];return XICO+xpfCI(v,0,0,22,'var(--load)',' data-t="'+xpfAttr(v)+'" style="display:none"');}
 // Fill the custom mdi: paths once Home Assistant has resolved them
@@ -1351,7 +1074,7 @@ ${this._ns?'#nSolar,#flS,#fs,#cfs,#as,#aubadge{display:none !important}':''}
 <g id="nBat" class="ct"><g id="batIcon" transform="translate(0,-4)"><rect x="204" y="383" width="92" height="34" rx="8.5" fill="none" stroke="var(--batb)" stroke-width="1.2"/><rect x="297" y="394" width="3.4" height="12" rx="1.7" fill="var(--batb)"/><g clip-path="url(#bat-clip)"><rect x="206" y="385" width="88" height="30" fill="var(--batbg)"/><rect id="bl" x="206" y="385" width="0" height="30" fill="#66BB6A"/><rect id="brz" x="206" y="385" width="17.6" height="30" fill="url(#batrz)" opacity="0.85"/></g><line id="brm" x1="223.6" y1="384" x2="223.6" y2="416" stroke="#FFA726" stroke-width="0.6" stroke-linecap="round"/><g id="bpsp"><text id="bpf" clip-path="url(#bkf)" x="252" y="405.8" font-family="-apple-system,sans-serif" font-size="16" font-weight="800" text-anchor="middle" fill="#111">--</text><text id="bpe" clip-path="url(#bke)" x="252" y="405.8" font-family="-apple-system,sans-serif" font-size="16" font-weight="800" text-anchor="middle" style="fill:var(--t1)">--</text></g><path id="bbolt" d="M285.5,389.5 L277.5,401 L283,401 L280.5,410.5 L289,398.5 L283.5,398.5 Z" fill="#fff" style="display:none"/></g><text x="250" y="432" class="vm" style="fill:var(--orange)" id="vb"></text><text id="meas" class="vm" x="0" y="-999" visibility="hidden"></text><g id="as" data-vx="250" data-vy="81"><g><path fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:none"/></g></g><g id="ag" data-vx="66" data-vy="265"><g><path fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:none"/></g></g><g id="al" data-vx="434" data-vy="268"><g><path fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:none"/></g></g><g id="ab" data-vx="250" data-vy="432"><g><path fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:none"/></g></g><text x="250" y="372" class="vl">${L.battery}</text><text x="308" y="390" class="vc" id="bv" style="text-anchor:start"></text><text x="308" y="402" class="vc" id="bt" style="text-anchor:start"></text><text x="250" y="452" class="vd" id="db"></text><g id="brg" style="display:none"><g id="brclk" fill="none" stroke="var(--t3)" stroke-width="1.3" stroke-linecap="round"><circle cx="4.5" cy="4.5" r="4"/><path d="M4.5 2.3v2.4l1.6 1"/></g><g id="brsun" style="display:none"><circle cx="4.5" cy="4.5" r="2.1" fill="#FFB300"/><path d="M4.5 0.2v1.2M4.5 7.6v1.2M0.2 4.5h1.2M7.6 4.5h1.2M1.45 1.45l.85.85M6.7 6.7l.85.85M1.45 7.55l.85-.85M6.7 2.3l.85-.85" stroke="#FFB300" stroke-width="1.1" stroke-linecap="round"/></g><text id="br" x="216" y="468" class="vc" style="text-anchor:start;fill:var(--t1);font-weight:700"></text><line id="brdv" x1="0" y1="462" x2="0" y2="474" stroke="var(--t3)" stroke-opacity="0.45" stroke-width="0.8"/><g id="bric"><rect x="0.45" y="1.25" width="10.6" height="6.5" rx="1.7" fill="none" stroke="var(--t3)" stroke-width="0.9"/><rect x="11.6" y="3.2" width="1.3" height="2.6" rx="0.55" fill="var(--t3)"/><rect id="bricf" x="1.65" y="2.45" width="8.2" height="4.1" rx="0.8"/></g><text id="br2" x="260" y="468" class="vc" style="text-anchor:start"><tspan id="brt" style="font-weight:700"></tspan><tspan id="bra" dx="4" style="fill:var(--t3);font-weight:600"></tspan></text></g></g>
 <g id="nEV" class="ct" style="display:none"${EVB?' transform="translate(-373,2)"':''}><path class="fl" d="${ED}"/><path id="fe" class="fa" d="${ED}" pathLength="100" opacity="0"/>${CV(C.ev_power||C.ev_soc?'fe':'',ED,EVB?-373:0,EVB?2:0)}<text x="434" y="371.6" class="vl">${L.ev}</text><g id="evIcon" transform="translate(434,398) scale(2.31) translate(-434,-398)"><path d="M419.5,402.5 Q419.3,398.2 424,397.1 Q426.5,391.6 432,390.9 L437,390.9 Q442.3,391.3 445.3,395.2 Q449.1,396.1 449.4,399.6 Q449.6,402.5 446.6,402.5 L422.4,402.5 Q419.6,402.5 419.5,402.5 Z" fill="var(--load)" opacity="0.8"/><path d="M427.6,395.9 Q429.1,392.6 432.6,392.3 L433.6,392.3 L433.6,395.9 Z" fill="rgba(0,0,0,0.35)"/><path d="M435.1,392.3 L436.9,392.3 Q440.4,392.7 442.4,395.9 L435.1,395.9 Z" fill="rgba(0,0,0,0.35)"/><circle cx="426" cy="402.4" r="3.1" fill="rgba(0,0,0,0.55)"/><circle cx="426" cy="402.4" r="1.4" fill="rgba(255,255,255,0.35)"/><circle cx="442.3" cy="402.4" r="3.1" fill="rgba(0,0,0,0.55)"/><circle cx="442.3" cy="402.4" r="1.4" fill="rgba(255,255,255,0.35)"/><path id="evbolt" d="M452.5,391 L450.5,396 L453.5,396 L451.5,401" fill="var(--batt)" stroke="var(--batt)" stroke-width="0.5"/></g><text x="434" y="440" class="vm" style="fill:var(--t1)" id="ve"${ET}></text><g id="evPill" style="display:none"${ET}><rect x="420.5" y="450.5" width="24" height="12" rx="4" fill="var(--batt)"/><rect id="evl" x="420.5" y="450.5" width="0" height="12" fill="var(--batf)" clip-path="url(#ev-clip)"/><rect x="444.9" y="453.3" width="3" height="6.4" rx="1.5" fill="var(--batt)"/><svg id="evA" x="420.5" y="450.5" width="24" height="12" viewBox="420.5 450.5 24 12" preserveAspectRatio="xMinYMin slice"><text id="evsoc" x="432.5" y="459.8" font-family="-apple-system,sans-serif" font-size="9.5" font-weight="800" fill="var(--batn)" text-anchor="middle"></text></svg><svg id="evB" x="444.5" y="450.5" width="0" height="12" viewBox="444.5 450.5 0.01 12" preserveAspectRatio="xMinYMin slice"><text id="evsoc2" x="432.5" y="459.8" font-family="-apple-system,sans-serif" font-size="9.5" font-weight="800" fill="var(--batf)" text-anchor="middle"></text></svg></g><text x="434" y="476" class="vd" id="de"${ET}></text></g>
 <g id="nBak" class="ct" style="display:none"><path class="fl" d="M287.4,246 L318,246 L318,300"/><path id="fbk" class="fa" d="M287.4,246 L318,246 L318,300" pathLength="100" opacity="0"/>${CV(C.backup_power?'fbk':'','M287.4,246 L318,246 L318,300')}<g id="bkIcon" transform="translate(318,316)">${this._bki()}</g><text x="318" y="343" class="vm" style="fill:var(--load);font-size:13px" id="bkval"></text><text x="318" y="356" class="vl" id="bklbl" font-size="8"></text></g><g id="nChg" class="ct" style="display:none"><path class="fl" d="M66,312 L66,362"/><path class="fl" d="M82,396 L203,396"/><path id="fca" class="fa" d="M66,312 L66,362" pathLength="100" opacity="0"/>${CV(C.charger_ac_power?'fca':'','M66,312 L66,362')}<path id="fcb" class="fa" d="M82,396 L203,396" pathLength="100" opacity="0"/>${CV(C.charger_ac_power?'fcb':'','M82,396 L203,396')}<text x="66" y="372" class="vl">${L.charger}</text><g id="chgIcon"><rect x="51" y="383" width="30" height="30" rx="4" fill="url(#ivbody)" stroke="rgba(0,0,0,0.18)" stroke-width="0.5"/><g fill="none" stroke="#34373B" stroke-width="1.2" stroke-linecap="round"><path d="M54,410 L78,386" stroke-width="0.8" opacity="0.6"/><path d="M54.5,392.5 q2.5,-4 5,0 t5,0"/><path d="M67,403 h10 M67,406.5 h2.2 M71,406.5 h2.2 M75,406.5 h2"/></g></g><text x="66" y="440" class="vm" style="fill:var(--red)" id="vch"></text><text x="66" y="460" class="vd" id="dchg"></text></g>
-${this._c.extra1_switch?this._xsn(1,346,160,'M434,180 L434,160 L406,160'):`<g id="nExtra1" class="ct" style="display:none">
+${this._full()?'':this._c.extra1_switch?this._xsn(1,346,160,'M434,180 L434,160 L406,160'):`<g id="nExtra1" class="ct" style="display:none">
 <path class="fl" d="M434,180 L434,160 L381,160"/>
 <path id="fex1" class="fa" d="M434,180 L434,160 L381,160" pathLength="100" opacity="0"/>${CV((C.extra1_power||C.extra1_switch)?'fex1':'','M434,180 L434,160 L381,160')}
 <text x="369" y="138" class="vl" id="ex1lbl" font-size="8"></text>
@@ -1360,7 +1083,7 @@ ${this._xci(1)}
 </g>
 <text x="369" y="183" class="vm" style="fill:var(--load);font-size:13px" id="ex1val"></text>
 </g>`}
-${this._c.extra2_switch?this._xsn(2,434,100,'M434,180 L434,160 L434,123'):`<g id="nExtra2" class="ct" style="display:none">
+${this._full()?'':this._c.extra2_switch?this._xsn(2,434,100,'M434,180 L434,160 L434,123'):`<g id="nExtra2" class="ct" style="display:none">
 <path class="fl" d="M434,180 L434,160 L434,112"/>
 <path id="fex2" class="fa" d="M434,180 L434,160 L434,112" pathLength="100" opacity="0"/>${CV((C.extra2_power||C.extra2_switch)?'fex2':'','M434,180 L434,160 L434,112')}
 <text x="434" y="78" class="vl" id="ex2lbl" font-size="8"></text>
@@ -1369,7 +1092,7 @@ ${this._xci(2)}
 </g>
 <text x="410" y="100" style="fill:var(--load);font-size:13px;font-weight:600;text-anchor:end;dominant-baseline:middle" id="ex2val"></text>
 </g>`}
-${this._c.extra3_switch?this._xsn(3,466,116,'M434,180 L434,160 L434,139'):`<g id="nExtra3" class="ct" style="display:none">
+${this._full()?'':this._c.extra3_switch?this._xsn(3,466,116,'M434,180 L434,160 L434,139'):`<g id="nExtra3" class="ct" style="display:none">
 <path class="fl" d="M434,180 L434,160 L487,160"/>
 <path id="fex3" class="fa" d="M434,180 L434,160 L487,160" pathLength="100" opacity="0"/>${CV((C.extra3_power||C.extra3_switch)?'fex3':'','M434,180 L434,160 L487,160')}
 <text x="499" y="138" class="vl" id="ex3lbl" font-size="8"></text>
@@ -1378,7 +1101,7 @@ ${this._xci(3)}
 </g>
 <text x="499" y="183" class="vm" style="fill:var(--load);font-size:13px" id="ex3val"></text>
 </g>`}
-${this._xdown()}
+${this._full()?this._xfull():this._xdown()}
 </g></svg><div id="fw" aria-hidden="true">${FWB.join('')}</div></div></div>
 <div class="xch" id="chB">${this._chMk('bottom')}</div><div id="srcpop" class="spo"></div></ha-card>`;this._setupCharts();this._setupClicks();this._ciLoad();this._size();this._drawSparks();this._ringPath();requestAnimationFrame(()=>this._ringPath());if(this._ro)this._ro.disconnect();if('ResizeObserver' in window){this._ro=new ResizeObserver(()=>this._onRz());const cd=this._$('xcard');if(cd)this._ro.observe(cd);}}
 
@@ -1407,7 +1130,10 @@ _rsv(){const c=this._c;const v=c.reserve_entity?this._gv(c.reserve_entity):null;
   _hm(a,b,g){const gr=this._$('glM');if(!gr)return;if(!this._mixC){const cs=getComputedStyle(this);this._mixC=[this._rgb(cs.getPropertyValue('--green'),[255,215,0]),null,this._rgb(cs.getPropertyValue('--red'),[255,140,0])];}const t=a+b+g;let col='var(--load)';if(this._c.home_glow_mix!==false&&t>0){const C=[this._mixC[0],this._bcr||[102,187,106],this._mixC[2]],w=[a/t,b/t,g/t];col='rgb('+[0,1,2].map(i=>Math.round(C[0][i]*w[0]+C[1][i]*w[1]+C[2][i]*w[2])).join(',')+')';}Array.from(gr.children).forEach(st=>this._ss(st,'stopColor',col));}
   _bcc(soc){if(soc===null||soc===undefined||isNaN(soc))return {css:'#9aa0a6',rgb:[154,160,166]};const h=Math.max(0,Math.min(100,soc))*1.2,sa=0.7,l=0.46,a=sa*Math.min(l,1-l),f=n=>{const q=(n+h/30)%12;return l-a*Math.max(-1,Math.min(q-3,9-q,1));},rgb=[f(0),f(8),f(4)].map(v=>Math.round(v*255));return {css:'rgb('+rgb.join(',')+')',rgb};}
   _bcl(soc){const k=soc===null?'n':Math.round(Math.max(0,Math.min(100,soc)));if(k===this._bck)return this._bcs;const {css,rgb}=this._bcc(k==='n'?null:k);this._bck=k;this._bcs=css;this._bcr=rgb;if(this.style){this.style.setProperty('--orange','var(--xpf-orange,'+css+')');this.style.setProperty('--charge','var(--xpf-charge,'+css+')');}return css;}
-  _xsn(n,cx,ay,d){const bx=cx-60,by=ay-23,ic=this._xci(n);return '<g id="nExtra'+n+'" class="ct" style="display:none"><path class="fl" d="'+d+'"/><path id="fex'+n+'" class="fa" d="'+d+'" pathLength="100" opacity="0"/>'+(this._cv?this._cv('fex'+n,d):'')+'<rect class="xnb" x="'+bx+'" y="'+by+'" width="120" height="46" rx="11" fill="rgba(128,134,144,0.07)" stroke="var(--xnb,#8a909a)" stroke-width="1.3"/><g id="ex'+n+'Icon" transform="translate('+(cx-43)+','+ay+') scale(1.05)">'+ic+'</g><text x="'+(cx-25)+'" y="'+(ay-5)+'" class="vl" style="text-anchor:start" id="ex'+n+'lbl" font-size="8"></text><text x="'+(cx-25)+'" y="'+(ay+11)+'" style="fill:var(--load);font-size:13px;font-weight:600;text-anchor:start" id="ex'+n+'val"></text><g id="exsw'+n+'" transform="translate('+(cx+40)+','+ay+')" style="cursor:pointer"><rect x="-19" y="-18" width="38" height="36" fill="transparent"/><rect class="xswt" x="-16" y="-9" width="32" height="18" rx="9"/><circle class="xswk" cy="0" r="7" fill="#fff"/></g></g>';}
+  _full(){return this._c.node_layout==='full';}
+  _fx(){if(!this._full())return null;const c=this._c,list=[1,2,3,4,5,6].filter(n=>c['extra'+n+'_power']||c['extra'+n+'_switch']);if(!list.length)return null;const rows=[];for(let i=0;i<list.length;i+=3)rows.push(list.slice(i,i+3));const top=r=>494+r*60;return {rows,top,bottom:top(rows.length-1)+54};}
+  _xfull(){const f=this._fx();if(!f)return '';const X={1:[263],2:[193,333],3:[133,263,393]};let o='<path class="fl" d="M434,304 L434,316 L505,316 L505,'+(f.top(f.rows.length-1)-10)+'"/>';f.rows.forEach((row,r)=>{const by=f.top(r)-10,cxs=X[row.length];o+='<path class="fl" d="M'+cxs[0]+','+by+' L505,'+by+'"/>';row.forEach((n,k)=>{o+=this._xsn(n,cxs[k],f.top(r)+23,'M'+cxs[k]+','+by+' L'+cxs[k]+','+f.top(r));});});return o;}
+  _xsn(n,cx,ay,d){const bx=cx-60,by=ay-23,ic=this._xci(n);return '<g id="nExtra'+n+'" class="ct" style="display:none"><path class="fl" d="'+d+'"/><path id="fex'+n+'" class="fa" d="'+d+'" pathLength="100" opacity="0"/>'+(this._cv?this._cv('fex'+n,d):'')+'<rect class="xnb" x="'+bx+'" y="'+by+'" width="120" height="46" rx="11" fill="rgba(128,134,144,0.07)" stroke="var(--xnb,#8a909a)" stroke-width="1.3"/><g id="ex'+n+'Icon" transform="translate('+(cx-43)+','+ay+') scale(1.05)">'+ic+'</g><text x="'+(cx-25)+'" y="'+(ay-5)+'" class="vl" style="text-anchor:start" id="ex'+n+'lbl" font-size="8"></text><text x="'+(cx-25)+'" y="'+(ay+11)+'" style="fill:var(--load);font-size:13px;font-weight:600;text-anchor:start" id="ex'+n+'val"></text>'+(this._c['extra'+n+'_switch']?'<g id="exsw'+n+'" transform="translate('+(cx+40)+','+ay+')" style="cursor:pointer"><rect x="-19" y="-18" width="38" height="36" fill="transparent"/><rect class="xswt" x="-16" y="-9" width="32" height="18" rx="9"/><circle class="xswk" cy="0" r="7" fill="#fff"/></g>':'')+'</g>';}
   _toggleEntity(e){const h=this._h;if(!e||!h||!h.callService)return;const d=e.split('.')[0];if(d==='button'||d==='input_button')h.callService(d,'press',{entity_id:e});else if(d==='script'||d==='scene')h.callService(d,'turn_on',{entity_id:e});else h.callService('homeassistant','toggle',{entity_id:e});}
   _xsw(n,e,on){const nEl=this._$('nExtra'+n),ig=this._$('ex'+n+'Icon');if(!nEl||!ig)return;let g=this._$('exsw'+n);if(!g){const NS='http://www.w3.org/2000/svg',mk=(t,a)=>{const x=document.createElementNS(NS,t);for(const k in a)x.setAttribute(k,a[k]);return x;};const m=/translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)/.exec(ig.getAttribute('transform')||'')||[0,0,0];g=mk('g',{id:'exsw'+n,transform:'translate('+m[1]+','+(+m[2]+42)+')'});g.style.cursor='pointer';g.appendChild(mk('rect',{x:-28,y:-17,width:56,height:34,fill:'transparent'}));g.appendChild(mk('rect',{class:'xswt',x:-18,y:-10,width:36,height:20,rx:10}));g.appendChild(mk('circle',{class:'xswk',cy:0,r:8,fill:'#fff'}));nEl.appendChild(g);this._elc[g.id]=g;}const t=g.querySelector('.xswt'),k=g.querySelector('.xswk'),av=this._h.states[e]&&this._h.states[e].state;this._sa(t,'fill',on?'var(--green)':'#777');this._sa(t,'opacity',av==='unavailable'?'0.35':'1');this._sa(k,'cx',on?'7':'-7');}
   _moreInfo(entityId){if(!entityId)return;this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId},bubbles:true,composed:true}));}
@@ -1619,7 +1345,7 @@ const iconLbl={appliance:L.appliance,heatpump:L.heatpump,garage:L.garage,car:L.e
     const abs=v!==null?Math.abs(v):0;
     if(pKey)this._tween('ex'+n+'val',v!==null?abs:null,val=>this._fmt(val));else{const _ss0=this._h.states[sKey]&&this._h.states[sKey].state;this._st(this._$('ex'+n+'val'),_ss0==='on'?'On':_ss0==='off'?'Off':'--');}
     const iconType=c['extra'+n+'_icon']||'generic';
-    const lbl=this._$('ex'+n+'lbl');if(lbl){this._st(lbl,(c['extra'+n+'_name']||iconLbl[iconType]||L.extra).toUpperCase());this._fit(lbl,...(sKey?[40]:XW[n]));}
+    const lbl=this._$('ex'+n+'lbl');if(lbl){this._st(lbl,(c['extra'+n+'_name']||iconLbl[iconType]||L.extra).toUpperCase());this._fit(lbl,...(this._full()?[sKey?40:72]:sKey?[40]:XW[n]));}
     this._sf(this._$('fex'+n),'ex'+n,abs,'fd','var(--green)','0.75');
     const iconGroup=this._$('ex'+n+'Icon');
     if(iconGroup)Array.from(iconGroup.children).forEach(ch=>{this._ss(ch,'display',(ch.getAttribute('data-t')===iconType)?'':'none');});
@@ -1628,7 +1354,7 @@ const iconLbl={appliance:L.appliance,heatpump:L.heatpump,garage:L.garage,car:L.e
     if(sKey)this._xsw(n,sKey,swOn);
     if(iconGroup)this._ss(iconGroup,'opacity',dim);
     const valEl=this._$('ex'+n+'val');if(valEl)this._ss(valEl,'opacity',dim);
-    if(sKey){const grey='#8a909a';if(iconGroup)iconGroup.style.setProperty('--load',swOn?'':grey);if(valEl)this._ss(valEl,'fill',swOn?'':grey);}
+    if(sKey){const grey='#8a909a';if(iconGroup)iconGroup.style.setProperty('--load',swOn?'':grey);if(valEl)this._ss(valEl,'fill',swOn?'var(--load)':grey);}
   }else{this._ss(nEl,'display','none');}
 });
 

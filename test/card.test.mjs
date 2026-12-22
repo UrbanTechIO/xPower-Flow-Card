@@ -1349,3 +1349,37 @@ test('home glow takes the colour of the sources feeding the home', () => {
   assert.equal(stop(off), 'var(--load)');
   [solar, mix, grid, off].forEach(x => x.close());
 });
+
+test('full node layout: extras go in a grid under the diagram, the card grows, switch nodes still toggle', () => {
+  const calls = [];
+  const cfg = { ...FULL, node_layout: 'full', extra1_power: 'sensor.a', extra1_switch: 'switch.a', extra2_power: 'sensor.b', extra4_switch: 'switch.d', extra5_power: 'sensor.e' };
+  const states = ok({ 'sensor.a': st(10), 'sensor.b': st(250), 'sensor.e': st(0), 'switch.a': { state: 'off', attributes: {} }, 'switch.d': { state: 'on', attributes: {} } });
+  const std = mount({ ...cfg, node_layout: 'standard' }, states);
+  const hStd = +std.el.shadowRoot.getElementById('main').getAttribute('viewBox').split(' ')[3];
+  std.close();
+  const c = mount(cfg, states, { hass: { callService: (d, s, data) => calls.push([d, s, data.entity_id]) } });
+  const r = c.el.shadowRoot, w = c.el.ownerDocument.defaultView;
+  const hFull = +r.getElementById('main').getAttribute('viewBox').split(' ')[3];
+  assert.ok(hFull > hStd + 60, 'taller viewBox');
+  for (const n of [1, 2, 4, 5]) { assert.notEqual(r.getElementById('nExtra' + n).style.display, 'none', 'node ' + n); assert.ok(r.querySelector('#nExtra' + n + ' .xnb'), 'box ' + n); }
+  assert.equal(r.getElementById('nExtra3'), null, 'unused slot absent');
+  assert.ok(r.getElementById('exsw1') && r.getElementById('exsw4'), 'toggles');
+  assert.equal(r.getElementById('exsw2'), null, 'no toggle without a switch');
+  const y = n => +/translate\([^,]+,([\d.]+)\)/.exec(r.getElementById('ex' + n + 'Icon').getAttribute('transform'))[1];
+  assert.ok(y(1) > 480 && y(1) === y(2) && y(1) === y(4) && y(5) > y(1), 'three per row, then the next row');
+  r.getElementById('nExtra1').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  assert.deepEqual(calls, [['homeassistant', 'toggle', 'switch.a']]);
+  c.close();
+});
+
+test('editor: grouped into sections, every entity box appears once, new options are read back', () => {
+  const e = editor({ type: TYPE, preset: 'deye', language: 'en' });
+  const { ENTITY_FIELDS } = boot();
+  const keys = ENTITY_FIELDS.map(f => f.key);
+  for (const k of keys) assert.equal(e.ed.querySelectorAll('#ed-' + k).length, 1, 'entity box ' + k);
+  const secs = [...e.ed.querySelectorAll('details.sec')].map(d => d.dataset.k);
+  assert.deepEqual(secs, ['basics', 'solar', 'battery', 'grid', 'home', 'extras', 'sources', 'ev', 'weather', 'look', 'charts']);
+  assert.ok(e.ed.querySelector('details.sec[data-k="basics"]').open, 'basics open first');
+  assert.equal(e.change('layout', 'full').node_layout, 'full');
+  assert.equal(e.change('hgm', 'false').home_glow_mix, false);
+});
