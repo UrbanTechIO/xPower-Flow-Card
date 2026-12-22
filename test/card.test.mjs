@@ -1426,6 +1426,7 @@ test('full layout: trend arrows follow their own node, flows run in then out', (
   assert.equal(delay('fb'), '0s', 'discharging battery feeds the inverter first');
   assert.notEqual(delay('fh'), '0s', 'then the home');
   assert.ok(!std.el.classList.contains('relay'));
+  assert.match(r.querySelector('style').textContent, /#fh3\{animation-name:fHr\}/, 'the home line has its own relay animation');
   const off = mount({ ...FULL, node_layout: 'full', flow_sequence: false }, states);
   assert.ok(!off.el.classList.contains('relay'));
   [std, full, off].forEach(c => { assert.equal(c.errors.length, 0, c.errors.join(' | ')); c.close(); });

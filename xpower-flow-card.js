@@ -1,10 +1,16 @@
 // xPower Flow Card — Modern power flow card for solar hybrid inverters
 // Copyright (C) 2025 BTNBx — MIT License
-const V='1.3.88-urban.18';
+const V='1.3.88-urban.19';
 
 /* ═══════════════════════════════════════
    CHANGELOG — full history in CHANGELOG.md
    ═══════════════════════════════════════
+## v1.3.88-urban.19
+
+**Fixes (UrbanTechIO fork)**
+
+- Full layout flow order: the line from the inverter to the home now waits for its turn too
+
 ## v1.3.88-urban.18
 
 **Fixes (UrbanTechIO fork)**
@@ -1082,7 +1088,7 @@ svg{width:100%;height:auto;display:block}
 #sunG{transform-origin:250px 38px;transition:opacity 0.8s ease}
 #gridIcon,#loadIcon,#batIcon,#evIcon{transition:opacity 0.8s ease}
 #vs,#vg,#vl,#vb,#ve{transition:opacity 0.8s ease}
-@keyframes fR{from{stroke-dashoffset:0}to{stroke-dashoffset:-${FP}}}@keyframes fL{from{stroke-dashoffset:${FL-FP}}to{stroke-dashoffset:${FL}}}@keyframes fD{from{stroke-dashoffset:0}to{stroke-dashoffset:-${FP}}}@keyframes fU{from{stroke-dashoffset:${FL-FP}}to{stroke-dashoffset:${FL}}}@keyframes fH{from{stroke-dashoffset:0}to{stroke-dashoffset:-${HP}}}#fh,#fh2,#fh3{animation-name:fH}
+@keyframes fR{from{stroke-dashoffset:0}to{stroke-dashoffset:-${FP}}}@keyframes fL{from{stroke-dashoffset:${FL-FP}}to{stroke-dashoffset:${FL}}}@keyframes fD{from{stroke-dashoffset:0}to{stroke-dashoffset:-${FP}}}@keyframes fU{from{stroke-dashoffset:${FL-FP}}to{stroke-dashoffset:${FL}}}@keyframes fH{from{stroke-dashoffset:0}to{stroke-dashoffset:-${HP}}}#fh,#fh2,#fh3{animation-name:fH}:host(.relay:not(.rm)) #fh,:host(.relay:not(.rm)) #fh2,:host(.relay:not(.rm)) #fh3{animation-name:fHr}@keyframes fHr{0%{stroke-dashoffset:0;visibility:visible}50%,100%{stroke-dashoffset:-${HP};visibility:hidden}}
 .vm{fill:var(--t1);font-size:var(--xpf-vm-size);font-weight:600;text-anchor:middle;dominant-baseline:middle}
 .vl{fill:var(--t3);font-size:10px;font-weight:600;letter-spacing:0.14em;text-anchor:middle;dominant-baseline:middle}
 .vs{fill:var(--t1);font-size:22px;font-weight:700;text-anchor:middle;dominant-baseline:middle}

@@ -1,3 +1,9 @@
+## v1.3.88-urban.19
+
+**Fixes (UrbanTechIO fork)**
+
+- Full layout flow order: the line from the inverter to the home now waits for its turn too
+
 ## v1.3.88-urban.18
 
 **Fixes (UrbanTechIO fork)**
