@@ -1,3 +1,9 @@
+## v1.3.88-urban.8
+
+**Fixes (UrbanTechIO fork)**
+
+- Battery chart: the line, fill, current-value dot and badge follow the charge level (green at 100%, through yellow, to red at 0%). It was solar gold by mistake
+
 ## v1.3.88-urban.7
 
 **Fixes (UrbanTechIO fork)**
