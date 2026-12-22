@@ -1,3 +1,13 @@
+## v1.3.88-urban.20
+
+**Fixes (UrbanTechIO fork)**
+
+- Full layout flow order: each line is timed from its own length on one clock: same speed on screen for every line, and the outputs start only when the inputs have arrived
+
+**Changes**
+
+- Faster lines at low power: defaults are now full speed at 2000 W and at most 2 s per run (were 5000 W and 6 s)
+
 ## v1.3.88-urban.19
 
 **Fixes (UrbanTechIO fork)**

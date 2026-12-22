@@ -258,14 +258,14 @@ test('separate charger node: values, flows and battery share (#21)', () => {
   assert.equal(g(c, 'fca').getAttribute('opacity'), '0.7');
   assert.equal(g(c, 'fcb').getAttribute('opacity'), '0.7');
   assert.equal(g(c, 'fb').getAttribute('class'), 'fa fd', 'inverter still charging');
-  assert.equal(c.el._fsp.b, Math.min(6, Math.max(0.5, 2500 / 600)), 'inverter line speed from 600 W, not 1500 W');
+  assert.equal(c.el._fsp.b, Math.min(2, Math.max(0.5, 1000 / 600)), 'inverter line speed from 600 W, not 1500 W');
   noJunk(c.text(), 'charger');
   assert.deepEqual(c.errors, []);
   c.close();
 
   // battery sensor measures the inverter only: nothing is taken off
   const c2 = mount({ ...cfg, charger_in_battery: false }, ok({ 'sensor.bat': st(-1500), 'sensor.chg_ac': st(1000), 'sensor.chg_dc': st(900) }));
-  assert.equal(c2.el._fsp.b, Math.min(6, Math.max(0.5, 2500 / 1500)));
+  assert.equal(c2.el._fsp.b, Math.min(2, Math.max(0.5, 1000 / 1500)));
   c2.close();
 
   // AC sensor only, charger off
@@ -1409,7 +1409,7 @@ test('switch node: icon or text opens more-info and does not toggle', () => {
 
 test('line speed follows flow_max_power, flow_fast and flow_slow', () => {
   const dur = cfg => { const c = mount({ ...FULL, ...cfg }, ok({ 'sensor.solar': st(1000), 'sensor.load': st(1000), 'sensor.bat': st(0), 'sensor.grid': st(0) })); const v = c.el._fsp.s; c.close(); return v; };
-  assert.equal(dur({}), 2.5);
+  assert.equal(dur({}), 1);
   assert.equal(dur({ flow_max_power: 1000 }), 0.5);
   assert.equal(dur({ flow_max_power: 2000, flow_fast: 1 }), 2);
   assert.equal(dur({ flow_max_power: 100000, flow_slow: 8 }), 8);
@@ -1422,12 +1422,29 @@ test('full layout: trend arrows follow their own node, flows run in then out', (
   assert.equal(Math.round(x(full, 'al') - x(std, 'al')), 199);
   assert.equal(Math.round(x(full, 'ag') - x(std, 'ag')), 594);
   assert.ok(full.el.classList.contains('relay'));
-  const r = full.el.shadowRoot, delay = id => r.getElementById(id).style.animationDelay;
-  assert.equal(delay('fb'), '0s', 'discharging battery feeds the inverter first');
-  assert.notEqual(delay('fh'), '0s', 'then the home');
+  const r = full.el.shadowRoot;
   assert.ok(!std.el.classList.contains('relay'));
-  assert.match(r.querySelector('style').textContent, /#fh3\{animation-name:fHr\}/, 'the home line has its own relay animation');
   const off = mount({ ...FULL, node_layout: 'full', flow_sequence: false }, states);
   assert.ok(!off.el.classList.contains('relay'));
   [std, full, off].forEach(c => { assert.equal(c.errors.length, 0, c.errors.join(' | ')); c.close(); });
+});
+
+test('full layout relay: one speed for all lines, outputs start when the inputs have arrived', () => {
+  const c = mount({ ...FULL, node_layout: 'full' }, ok({ 'sensor.solar': st(0), 'sensor.bat': st(400), 'sensor.grid': st(0), 'sensor.load': st(400) }));
+  const r = c.el.shadowRoot, seen = {};
+  const lengths = { fb: 250, fh2: 100 };
+  for (const id of ['fb', 'fh2']) {
+    const el = r.getElementById(id);
+    el.getTotalLength = () => lengths[id];
+    el.animate = (frames, timing) => { seen[id] = { frames, timing }; return { cancel() {} }; };
+  }
+  c.el._relay();
+  const { fb, fh2 } = seen;
+  assert.equal(fb.timing.duration, fh2.timing.duration, 'one clock');
+  const start = a => a.frames[2].offset, end = a => a.frames[3].offset;
+  assert.equal(start(fb), 0, 'the battery leaves first');
+  assert.ok(Math.abs(start(fh2) - end(fb)) < 1e-9, 'the home line starts when the battery pulse has arrived');
+  const T = fb.timing.duration, speed = (id, a) => (lengths[id] + 36) / ((end(a) - start(a)) * T);
+  assert.ok(Math.abs(speed('fb', fb) - speed('fh2', fh2)) < 1e-9, 'same speed on screen');
+  c.close();
 });
