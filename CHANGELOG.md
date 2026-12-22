@@ -1,3 +1,9 @@
+## v1.3.88-urban.7
+
+**Fixes (UrbanTechIO fork)**
+
+- Switch node in slot 1 and the lower left slot sits a little further from the home label
+
 ## v1.3.88-urban.6
 
 **Changes (UrbanTechIO fork)**
