@@ -1430,7 +1430,7 @@ test('full layout: trend arrows follow their own node, flows run in then out', (
 });
 
 test('full layout relay: one speed for all lines, outputs start when the inputs have arrived', () => {
-  const c = mount({ ...FULL, node_layout: 'full' }, ok({ 'sensor.solar': st(0), 'sensor.bat': st(400), 'sensor.grid': st(0), 'sensor.load': st(400) }));
+  const c = mount({ ...FULL, node_layout: 'full', flow_style: 'comet' }, ok({ 'sensor.solar': st(0), 'sensor.bat': st(400), 'sensor.grid': st(0), 'sensor.load': st(400) }));
   const r = c.el.shadowRoot, seen = {};
   const lengths = { fb: 250, fh2: 100 };
   for (const id of ['fb', 'fh2']) {
@@ -1438,7 +1438,7 @@ test('full layout relay: one speed for all lines, outputs start when the inputs 
     el.getTotalLength = () => lengths[id];
     el.animate = (frames, timing) => { seen[id] = { frames, timing }; return { cancel() {} }; };
   }
-  c.el._relay();
+  c.el._motion();
   const { fb, fh2 } = seen;
   assert.equal(fb.timing.duration, fh2.timing.duration, 'one clock');
   const start = a => a.frames[2].offset, end = a => a.frames[3].offset;
@@ -1447,4 +1447,28 @@ test('full layout relay: one speed for all lines, outputs start when the inputs 
   const T = fb.timing.duration, speed = (id, a) => (lengths[id] * 1.6) / ((end(a) - start(a)) * T);
   assert.ok(Math.abs(speed('fb', fb) - speed('fh2', fh2)) < 1e-9, 'same speed on screen');
   c.close();
+});
+
+test('full layout arrows: chevrons travel along the lines, the pulse option removes them', () => {
+  const states = ok({ 'sensor.solar': st(0), 'sensor.bat': st(400), 'sensor.grid': st(0), 'sensor.load': st(400) });
+  for (const flow_style of ['chevron', 'comet']) {
+    const c = mount({ ...FULL, node_layout: 'full', flow_style }, states);
+    const r = c.el.shadowRoot, w = c.el.ownerDocument.defaultView, runs = [];
+    w.Element.prototype.animate = function (frames) { runs.push({ el: this, frames }); return { cancel() {} }; };
+    c.el._motion();
+    const arrows = r.querySelectorAll('.xarw path');
+    if (flow_style === 'chevron') {
+      assert.ok(arrows.length > 3, 'arrows drawn');
+      assert.equal(r.getElementById('fb').style.opacity, '0', 'the solid line is hidden');
+      for (const x of runs) x.frames.reduce((a, f) => { assert.ok(f.offset >= a && f.offset <= 1, 'frames in order'); return f.offset; }, 0);
+    } else assert.equal(arrows.length, 0);
+    assert.equal(c.errors.length, 0, c.errors.join(' | '));
+    c.close();
+  }
+});
+
+test('a line minimum speed raises the speed at low power only', () => {
+  const low = cfg => { const c = mount({ ...FULL, ...cfg }, ok()); const v = [c.el._lineSp('fh', 100), c.el._lineSp('fb', 100), c.el._lineSp('fh', 5000)]; c.close(); return v; };
+  assert.deepEqual(low({}), [2, 2, 0.5]);
+  assert.deepEqual(low({ flow_min_home: 2 }), [1, 2, 0.5]);
 });

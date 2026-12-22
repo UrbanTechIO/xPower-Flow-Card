@@ -1,3 +1,14 @@
+## v1.3.88-urban.22
+
+**New (UrbanTechIO fork)**
+
+- Line motion in the Full layout follows `flow_style` (editor, Basics, Line motion): moving arrows (`chevron`) or a pulse (`comet`), on curved and straight lines
+- Minimum speed per line: `flow_min_solar`, `flow_min_battery`, `flow_min_grid`, `flow_min_home`, `flow_min_extra` (1 = normal, 2 = twice as fast at low power); the speed rises with the power from there
+
+**Changes**
+
+- In the Full layout each line's speed follows its own power (before, all lines followed the largest one)
+
 ## v1.3.88-urban.21
 
 **Fixes (UrbanTechIO fork)**
