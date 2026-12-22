@@ -1,10 +1,16 @@
 // xPower Flow Card — Modern power flow card for solar hybrid inverters
 // Copyright (C) 2025 BTNBx — MIT License
-const V='1.3.88-urban.12';
+const V='1.3.88-urban.13';
 
 /* ═══════════════════════════════════════
    CHANGELOG — full history in CHANGELOG.md
    ═══════════════════════════════════════
+## v1.3.88-urban.13
+
+**Fixes (UrbanTechIO fork)**
+
+- Full layout: weather and price chips moved to the bottom centre so they no longer cover the solar values; the extra loads hang off one rounded bracket from the home
+
 ## v1.3.88-urban.12
 
 **Changes (UrbanTechIO fork)**
@@ -958,7 +964,7 @@ this._drawSparks();this._schedule();}catch(e){console.warn('xPower history:',e);
 this._histErr=(this._histErr||0)+1;this._histLastLoad=Date.now()-HIST_INTERVAL+Math.min(HIST_INTERVAL,15000*2**this._histErr);}finally{this._histLoading=false;}}
 
 // Without solar the top of the diagram is cropped: T = first visible row (inner coordinates), pills move down to it
-_lay(){const r=this._lay0();if(this._full()){r.w='translate(170,2)';r.p='translate(170,26)';}return r;}
+_lay(){const r=this._lay0();if(this._full()){r.w='translate(194,408)';r.p='translate(194,432)';}return r;}
 _lay0(){const c=this._c,fu=this._full();if(!this._ns)return {y:-8,h:478,w:'translate(-20,0)',p:'translate(-20,27)'};const d=c.detail,hW=d!=='essential'&&!!(c.weather_temp||c.weather_humidity||c.weather_entity),hP=d!=='essential'&&d!=='normal'&&!!c.price_sensor;let T=!fu&&(c.extra2_power||c.extra2_switch)?66:!fu&&((c.extra1_power||c.extra1_switch)||(c.extra3_power||c.extra3_switch))?126:176;if(hW||hP)T=Math.min(T,150);const y=+(10+0.95*T).toFixed(1);return {y,h:+(470-y).toFixed(1),w:'translate(-20,'+(T+6)+')',p:'translate('+(hW?90:-20)+','+(T+6)+')'};}
 // Extra consumers 4-6 branch down from the home, mirroring 1-3 above it. Slots: left / centre / right; the EV node keeps the centre when set
 // EV charger on the grid side (#58): wired between the main meter and the inverter, on a shared bus
@@ -1140,7 +1146,7 @@ _rsv(){const c=this._c;const v=c.reserve_entity?this._gv(c.reserve_entity):null;
   _fpd(){if(!this._full())return {s:'M250,96 L250,187.7',b:'M250,262.4 L250,364',g:'M90,225 L212.7,225',h:'M287.4,225 L395,225'};return {s:'M90,98 C90,150 232,140 232,194',b:'M232,256 C232,312 90,312 90,364',g:'M410,370 C410,318 268,312 268,256',h:'M268,194 C268,148 410,170 410,130'};}
   _ftr(){if(!this._full())return {s:'',g:'',h:'',b:''};return {s:' transform="translate(-160,0)"',g:' transform="translate(344,175)"',h:' transform="translate(-24,-170)"',b:' transform="translate(-160,0)"'};}
   _fx(){return null;}
-  _xfull(){const c=this._c,list=[1,2,3,4,5,6].filter(n=>c['extra'+n+'_power']||c['extra'+n+'_switch']).slice(0,4);let o='';list.forEach((n,k)=>{const ay=175+k*56;o+=this._xsn(n,410,ay,'M440,96 C500,96 500,'+ay+' 470,'+ay);});return o;}
+  _xfull(){const c=this._c,list=[1,2,3,4,5,6].filter(n=>c['extra'+n+'_power']||c['extra'+n+'_switch']).slice(0,4);let o='';list.forEach((n,k)=>{const ay=175+k*56;o+=this._xsn(n,410,ay,'M440,96 L488,96 Q500,96 500,108 L500,'+(ay-12)+' Q500,'+ay+' 488,'+ay+' L470,'+ay);});return o;}
   _xsn(n,cx,ay,d){const bx=cx-60,by=ay-23,ic=this._xci(n);return '<g id="nExtra'+n+'" class="ct" style="display:none"><path class="fl" d="'+d+'"/><path id="fex'+n+'" class="fa" d="'+d+'" pathLength="100" opacity="0"/>'+(this._cv?this._cv('fex'+n,d):'')+'<rect class="xnb" x="'+bx+'" y="'+by+'" width="120" height="46" rx="11" fill="rgba(128,134,144,0.07)" stroke="var(--xnb,#8a909a)" stroke-width="1.3"/><g id="ex'+n+'Icon" transform="translate('+(cx-43)+','+ay+') scale(1.05)">'+ic+'</g><text x="'+(cx-25)+'" y="'+(ay-5)+'" class="vl" style="text-anchor:start" id="ex'+n+'lbl" font-size="8"></text><text x="'+(cx-25)+'" y="'+(ay+11)+'" style="fill:var(--load);font-size:13px;font-weight:600;text-anchor:start" id="ex'+n+'val"></text>'+(this._c['extra'+n+'_switch']?'<g id="exsw'+n+'" transform="translate('+(cx+40)+','+ay+')" style="cursor:pointer"><rect x="-19" y="-18" width="38" height="36" fill="transparent"/><rect class="xswt" x="-16" y="-9" width="32" height="18" rx="9"/><circle class="xswk" cy="0" r="7" fill="#fff"/></g>':'')+'</g>';}
   _toggleEntity(e){const h=this._h;if(!e||!h||!h.callService)return;const d=e.split('.')[0];if(d==='button'||d==='input_button')h.callService(d,'press',{entity_id:e});else if(d==='script'||d==='scene')h.callService(d,'turn_on',{entity_id:e});else h.callService('homeassistant','toggle',{entity_id:e});}
   _xsw(n,e,on){const nEl=this._$('nExtra'+n),ig=this._$('ex'+n+'Icon');if(!nEl||!ig)return;let g=this._$('exsw'+n);if(!g){const NS='http://www.w3.org/2000/svg',mk=(t,a)=>{const x=document.createElementNS(NS,t);for(const k in a)x.setAttribute(k,a[k]);return x;};const m=/translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)/.exec(ig.getAttribute('transform')||'')||[0,0,0];g=mk('g',{id:'exsw'+n,transform:'translate('+m[1]+','+(+m[2]+42)+')'});g.style.cursor='pointer';g.appendChild(mk('rect',{x:-28,y:-17,width:56,height:34,fill:'transparent'}));g.appendChild(mk('rect',{class:'xswt',x:-18,y:-10,width:36,height:20,rx:10}));g.appendChild(mk('circle',{class:'xswk',cy:0,r:8,fill:'#fff'}));nEl.appendChild(g);this._elc[g.id]=g;}const t=g.querySelector('.xswt'),k=g.querySelector('.xswk'),av=this._h.states[e]&&this._h.states[e].state;this._sa(t,'fill',on?'var(--green)':'#777');this._sa(t,'opacity',av==='unavailable'?'0.35':'1');this._sa(k,'cx',on?'7':'-7');}

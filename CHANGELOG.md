@@ -1,3 +1,9 @@
+## v1.3.88-urban.13
+
+**Fixes (UrbanTechIO fork)**
+
+- Full layout: weather and price chips moved to the bottom centre so they no longer cover the solar values; the extra loads hang off one rounded bracket from the home
+
 ## v1.3.88-urban.12
 
 **Changes (UrbanTechIO fork)**
