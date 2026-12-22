@@ -1283,13 +1283,13 @@ test('extra consumer switch: node toggles it, long press opens more-info, state 
   const w = c.el.ownerDocument.defaultView;
   const sw = c.el.shadowRoot.getElementById('exsw1');
   assert.ok(sw, 'toggle drawn');
-  assert.equal(sw.querySelector('.xswk').getAttribute('cx'), '-8');
+  assert.equal(sw.querySelector('.xswk').getAttribute('cx'), '-7');
   assert.equal(c.el.shadowRoot.getElementById('ex1Icon').style.getPropertyValue('--load'), '#8a909a', 'icon grey while off');
   assert.ok(c.el.shadowRoot.querySelector('#nExtra1 .xnb'), 'grey border box');
   c.el.shadowRoot.getElementById('nExtra1').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
   assert.deepEqual(calls, [['homeassistant', 'toggle', 'switch.heater']]);
   c.set(ok({ 'sensor.heater': st(0), 'switch.heater': { state: 'on', attributes: {} } }));
-  assert.equal(sw.querySelector('.xswk').getAttribute('cx'), '8');
+  assert.equal(sw.querySelector('.xswk').getAttribute('cx'), '7');
   assert.equal(c.el.shadowRoot.getElementById('ex1Icon').style.getPropertyValue('--load'), '', 'icon in its own colour while on');
   c.close();
   const only = mount({ ...FULL, extra2_switch: 'light.lamp' }, ok({ 'light.lamp': { state: 'on', attributes: {} } }));

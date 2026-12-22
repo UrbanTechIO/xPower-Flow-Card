@@ -1,3 +1,11 @@
+## v1.3.88-urban.9
+
+**Changes (UrbanTechIO fork)**
+
+- Switch node is a compact row: icon, then name above power, toggle close on the right, all inside the grey border
+- Switch nodes are 120 wide: slots 1, 2, lower left and lower centre are best; slot 3 sits lower and right (above the junction), lower right hangs off the home line
+- Battery chart: the fill under the line is gone, only the charge-level coloured line remains
+
 ## v1.3.88-urban.8
 
 **Fixes (UrbanTechIO fork)**
