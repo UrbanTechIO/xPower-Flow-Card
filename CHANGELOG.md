@@ -1,3 +1,10 @@
+## v1.3.88-urban.17
+
+**Changes (UrbanTechIO fork)**
+
+- Extra load nodes: only the toggle switches the entity; tapping the icon or text opens the more-info dialog (press and hold is gone)
+- Line speed is adjustable (editor, Appearance and animation): `flow_max_power` (W for full speed, default 5000), `flow_fast` and `flow_slow` (seconds per run, default 0.5 and 6)
+
 ## v1.3.88-urban.16
 
 **Changes (UrbanTechIO fork)**

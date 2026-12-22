@@ -1,10 +1,17 @@
 // xPower Flow Card — Modern power flow card for solar hybrid inverters
 // Copyright (C) 2025 BTNBx — MIT License
-const V='1.3.88-urban.16';
+const V='1.3.88-urban.17';
 
 /* ═══════════════════════════════════════
    CHANGELOG — full history in CHANGELOG.md
    ═══════════════════════════════════════
+## v1.3.88-urban.17
+
+**Changes (UrbanTechIO fork)**
+
+- Extra load nodes: only the toggle switches the entity; tapping the icon or text opens the more-info dialog (press and hold is gone)
+- Line speed is adjustable (editor, Appearance and animation): `flow_max_power` (W for full speed, default 5000), `flow_fast` and `flow_slow` (seconds per run, default 0.5 and 6)
+
 ## v1.3.88-urban.16
 
 **Changes (UrbanTechIO fork)**
@@ -394,7 +401,7 @@ const DEFAULTS={
   flow_density:'power',
   detail:'',
   flow_style:'chevron',flow_size:0.7,flow_length:60,
-  card_style:'xpower',node_layout:'standard',flow_lines:'curved',
+  card_style:'xpower',node_layout:'standard',flow_lines:'curved',flow_max_power:5000,flow_fast:0.5,flow_slow:6,
   energy_frame:true,
   glow:true,home_glow_mix:true,
   show_solar:true,
@@ -430,17 +437,17 @@ const ENTITY_FIELDS=[
   {key:'ev_power',label:'EV Charger Power (optional)'},{key:'ev_soc',label:'EV SOC (optional)'},{key:'daily_ev',label:'Daily EV Energy (optional)'},{key:'grid_meter',label:'Main Grid Meter Power (optional)'},
   {key:'backup_power',label:'Backup Loads Power (optional)'},
   {key:'extra1_power',label:'Extra Consumer 1 Power (optional)'},
-  {key:'extra1_switch',label:'Extra Consumer 1 Switch (tap to toggle, optional)'},
+  {key:'extra1_switch',label:'Extra Consumer 1 Switch (toggle on the node, optional)'},
   {key:'extra2_power',label:'Extra Consumer 2 Power (optional)'},
-  {key:'extra2_switch',label:'Extra Consumer 2 Switch (tap to toggle, optional)'},
+  {key:'extra2_switch',label:'Extra Consumer 2 Switch (toggle on the node, optional)'},
   {key:'extra3_power',label:'Extra Consumer 3 Power (optional)'},
-  {key:'extra3_switch',label:'Extra Consumer 3 Switch (tap to toggle, optional)'},
+  {key:'extra3_switch',label:'Extra Consumer 3 Switch (toggle on the node, optional)'},
   {key:'extra4_power',label:'Extra Consumer 4 Power (below home, optional)'},
-  {key:'extra4_switch',label:'Extra Consumer 4 Switch (tap to toggle, optional)'},
+  {key:'extra4_switch',label:'Extra Consumer 4 Switch (toggle on the node, optional)'},
   {key:'extra5_power',label:'Extra Consumer 5 Power (below home, optional)'},
-  {key:'extra5_switch',label:'Extra Consumer 5 Switch (tap to toggle, optional)'},
+  {key:'extra5_switch',label:'Extra Consumer 5 Switch (toggle on the node, optional)'},
   {key:'extra6_power',label:'Extra Consumer 6 Power (below home, optional)'},
-  {key:'extra6_switch',label:'Extra Consumer 6 Switch (tap to toggle, optional)'},
+  {key:'extra6_switch',label:'Extra Consumer 6 Switch (toggle on the node, optional)'},
   {key:'charge_source',label:'Charge Source Select (tap inverter, optional)'},
   {key:'output_source_battery',label:'Output Source Switch: Solar, Battery, Grid (optional)'},
   {key:'output_source_solar',label:'Output Source Switch: Solar, Grid, Battery (optional)'},
@@ -591,6 +598,7 @@ class XPowerFlowCardEditor extends HTMLElement{
     cfg.card_style=this.querySelector('#ed-cstyle').value;
     cfg.node_layout=this.querySelector('#ed-layout').value;
     cfg.flow_lines=this.querySelector('#ed-lines').value;
+    for(const [k,id,d,a,b] of [['flow_max_power','fmax',5000,100,100000],['flow_fast','ffast',0.5,0.2,10],['flow_slow','fslow',6,0.2,30]]){const x=parseFloat(this.querySelector('#ed-'+id).value);cfg[k]=isNaN(x)?d:Math.min(b,Math.max(a,x));}
     cfg.home_glow_mix=this.querySelector('#ed-hgm').value!=='false';
     cfg.energy_frame=this.querySelector('#ed-aframe').value!=='false';delete cfg.autarky_frame;
     cfg.glow=this.querySelector('#ed-glow').value!=='false';
@@ -703,13 +711,15 @@ class XPowerFlowCardEditor extends HTMLElement{
         <h5>Icons</h5>
         <div class="row">${txt('ed-gicon',E('Grid icon'),c.grid_icon,'mdi:\u2026 or /local/\u2026')}${txt('ed-licon',E('Home icon'),c.load_icon,'mdi:\u2026 or /local/\u2026')}${txt('ed-iicon',E('Inverter icon'),c.inverter_icon,'mdi:\u2026 or /local/\u2026')}</div>`,
       weather:ents(['weather_entity','weather_temp','weather_humidity','sun_entity']),
-      extras:`<div class="hint" style="margin-bottom:8px">Add up to six extra loads. Give a power sensor, a switch, or both. With a switch the node shows a toggle: tap to switch, press and hold for details.</div>${[1,2,3,4,5,6].map(exBlock).join('')}`,
+      extras:`<div class="hint" style="margin-bottom:8px">Add up to six extra loads. Give a power sensor, a switch, or both. With a switch the node shows a toggle: tap the toggle to switch, tap the icon or text for details.</div>${[1,2,3,4,5,6].map(exBlock).join('')}`,
       ev:`${ents(['ev_power','ev_soc','daily_ev'])}<div class="row">${sel('ed-evpos',E('EV charger position'),[['inverter',E('Home side (behind the inverter)')],['upstream_bus',E('Grid side (shared bus)')]],c.ev_position==='upstream_bus'?'upstream_bus':'inverter')}</div>`,
       sources:`<div class="hint" style="margin-bottom:8px">Tap the inverter in the card to open a popup that changes the inverter's output source and charge source. Fill in the entities your inverter exposes.</div>${ents(['output_source_battery','output_source_solar','output_source_utility','charge_source','inverter_mode'])}`,
       look:`<div class="row">${onoff('ed-aframe',E('Energy source frame'),c.energy_frame!==false,'The coloured border around the card, split by the sources feeding the home.')}${onoff('ed-glow',E('Node glow'),c.glow!==false)}${onoff('ed-hgm','Home glow follows sources',c.home_glow_mix!==false,'The glow around the home blends solar, battery and grid colours by their share.')}</div>
         <div class="row">${num('ed-fsize',E('Values font (px)'),c.font_size??24,'min="10" max="48"')}${num('ed-mps',E('MPPT text scale'),c.mppt_scale??1,'min="0.8" max="1.6" step="0.1"')}</div>
         <h5>Animation</h5>
         <div class="row">${sel('ed-anim',E('Animations'),[['auto','Auto'],['always',E('Always')],['off',E('Off')]],c.animations==='always'||c.animations==='off'?c.animations:'auto')}${sel('ed-fsty',E('Flow style'),[['chevron',E('Chevrons')],['comet',E('Comet')]],c.flow_style==='comet'?'comet':'chevron')}${num('ed-fsz',E('Flow size'),c.flow_size??0.7,'min="0.5" max="2.5" step="0.1"')}</div>
+        <div class="hint">Line speed follows the power on each line. These apply when Flow speed is proportional to power.</div>
+        <div class="row">${num('ed-fmax','Full speed at (W)',c.flow_max_power??5000,'min="100" step="100"','Power at which a line reaches its fastest speed. Lower it to make small loads move faster.')}${num('ed-ffast','Fastest (seconds per run)',c.flow_fast??0.5,'min="0.2" max="10" step="0.1"','Smaller is faster.')}${num('ed-fslow','Slowest (seconds per run)',c.flow_slow??6,'min="0.2" max="30" step="0.5"','Used for very small power.')}</div>
         <div class="row">${sel('ed-fspd',E('Flow speed'),[['proportional',E('Proportional to power')],['synced',E('Synced')]],c.flow_speed==='synced'?'synced':'proportional')}${sel('ed-fdens',E('Flow density'),[['power',E('Proportional to power')],['full',E('Full')]],c.flow_density==='full'?'full':'power')}</div>
         <h5>Units</h5>
         <div class="row">${sel('ed-punit',E('Sensor power unit'),[['auto','Auto'],['W','W'],['kW','kW']],c.power_unit||'auto')}${sel('ed-tunit',E('Temp. unit'),[['auto','Auto'],['C','\u00B0C'],['F','\u00B0F']],c.temp_unit||'auto')}</div>`,
@@ -1172,7 +1182,7 @@ _rsv(){const c=this._c;const v=c.reserve_entity?this._gv(c.reserve_entity):null;
   _toggleEntity(e){const h=this._h;if(!e||!h||!h.callService)return;const d=e.split('.')[0];if(d==='button'||d==='input_button')h.callService(d,'press',{entity_id:e});else if(d==='script'||d==='scene')h.callService(d,'turn_on',{entity_id:e});else h.callService('homeassistant','toggle',{entity_id:e});}
   _xsw(n,e,on){const nEl=this._$('nExtra'+n),ig=this._$('ex'+n+'Icon');if(!nEl||!ig)return;let g=this._$('exsw'+n);if(!g){const NS='http://www.w3.org/2000/svg',mk=(t,a)=>{const x=document.createElementNS(NS,t);for(const k in a)x.setAttribute(k,a[k]);return x;};const m=/translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)/.exec(ig.getAttribute('transform')||'')||[0,0,0];g=mk('g',{id:'exsw'+n,transform:'translate('+m[1]+','+(+m[2]+42)+')'});g.style.cursor='pointer';g.appendChild(mk('rect',{x:-28,y:-17,width:56,height:34,fill:'transparent'}));g.appendChild(mk('rect',{class:'xswt',x:-18,y:-10,width:36,height:20,rx:10}));g.appendChild(mk('circle',{class:'xswk',cy:0,r:8,fill:'#fff'}));nEl.appendChild(g);this._elc[g.id]=g;}const t=g.querySelector('.xswt'),k=g.querySelector('.xswk'),av=this._h.states[e]&&this._h.states[e].state;this._sa(t,'fill',on?'var(--green)':'#777');this._sa(t,'opacity',av==='unavailable'?'0.35':'1');this._sa(k,'cx',on?'7':'-7');}
   _moreInfo(entityId){if(!entityId)return;this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId},bubbles:true,composed:true}));}
-_setupClicks(){const c=this._c;const bind=(id,entity)=>{const el=this._$(id);if(el&&entity)el.addEventListener('click',()=>this._moreInfo(entity));};bind('nSolar',c.solar);bind('nGrid',this._evBus()&&c.grid_meter?c.grid_meter:c.grid);bind('nLoad',c.load);bind('nBak',c.backup_power);bind('nBat',c.battery||c.soc);{const bi=this._$('batIcon');if(bi&&c.reserve_entity)bi.addEventListener('click',(e)=>{e.stopPropagation();this._moreInfo(c.reserve_entity);});}bind('nEV',c.ev_power||c.ev_soc);bind('nChg',c.charger_ac_power);{const iv=this._$('nInv');if(iv&&this._srcOn())iv.addEventListener('click',()=>this._srcOpen());const po=this._$('srcpop');if(po){po.addEventListener('click',e=>{if(e.target===po)this._srcClose();});po.addEventListener('keydown',e=>{if(e.key==='Escape')this._srcClose();});}}[1,2,3,4,5,6].forEach(n=>{const el=this._$('nExtra'+n),sw=c['extra'+n+'_switch'],p=c['extra'+n+'_power'];if(!el)return;if(!sw){if(p)el.addEventListener('click',()=>this._moreInfo(p));return;}let t=null,lg=false;el.addEventListener('pointerdown',()=>{lg=false;clearTimeout(t);t=setTimeout(()=>{lg=true;this._moreInfo(p||sw);},500);});['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>clearTimeout(t)));el.addEventListener('click',e=>{if(lg){lg=false;return;}e.stopPropagation();this._toggleEntity(sw);});});const hit=this._$('srhit'),sg=this._$('sunRing');if(hit&&sg)hit.addEventListener('click',(e)=>{e.stopPropagation();sg.classList.add('srshow');clearTimeout(this._srT);this._srT=setTimeout(()=>sg.classList.remove('srshow'),3000);});[1,2,3].forEach(k=>{const g=this._$('mp'+k);if(g)g.addEventListener('click',(e)=>{e.stopPropagation();this._moreInfo(g.dataset.e);});});const aH=this._$('auhit'),aB=this._$('aulbl');if(aH&&aB){const show=()=>{aB.classList.add('show');clearTimeout(this._auT);this._auT=setTimeout(()=>aB.classList.remove('show'),3000);};aH.addEventListener('pointerenter',show);aH.addEventListener('pointerdown',e=>{e.stopPropagation();show();});aH.addEventListener('click',e=>e.stopPropagation());aH.addEventListener('pointerleave',()=>{clearTimeout(this._auT);this._auT=setTimeout(()=>aB.classList.remove('show'),600);});}}
+_setupClicks(){const c=this._c;const bind=(id,entity)=>{const el=this._$(id);if(el&&entity)el.addEventListener('click',()=>this._moreInfo(entity));};bind('nSolar',c.solar);bind('nGrid',this._evBus()&&c.grid_meter?c.grid_meter:c.grid);bind('nLoad',c.load);bind('nBak',c.backup_power);bind('nBat',c.battery||c.soc);{const bi=this._$('batIcon');if(bi&&c.reserve_entity)bi.addEventListener('click',(e)=>{e.stopPropagation();this._moreInfo(c.reserve_entity);});}bind('nEV',c.ev_power||c.ev_soc);bind('nChg',c.charger_ac_power);{const iv=this._$('nInv');if(iv&&this._srcOn())iv.addEventListener('click',()=>this._srcOpen());const po=this._$('srcpop');if(po){po.addEventListener('click',e=>{if(e.target===po)this._srcClose();});po.addEventListener('keydown',e=>{if(e.key==='Escape')this._srcClose();});}}[1,2,3,4,5,6].forEach(n=>{const el=this._$('nExtra'+n),sw=c['extra'+n+'_switch'],p=c['extra'+n+'_power'];if(!el)return;if(p||sw)el.addEventListener('click',()=>this._moreInfo(p||sw));const pill=sw&&this._$('exsw'+n);if(pill)pill.addEventListener('click',e=>{e.stopPropagation();this._toggleEntity(sw);});});const hit=this._$('srhit'),sg=this._$('sunRing');if(hit&&sg)hit.addEventListener('click',(e)=>{e.stopPropagation();sg.classList.add('srshow');clearTimeout(this._srT);this._srT=setTimeout(()=>sg.classList.remove('srshow'),3000);});[1,2,3].forEach(k=>{const g=this._$('mp'+k);if(g)g.addEventListener('click',(e)=>{e.stopPropagation();this._moreInfo(g.dataset.e);});});const aH=this._$('auhit'),aB=this._$('aulbl');if(aH&&aB){const show=()=>{aB.classList.add('show');clearTimeout(this._auT);this._auT=setTimeout(()=>aB.classList.remove('show'),3000);};aH.addEventListener('pointerenter',show);aH.addEventListener('pointerdown',e=>{e.stopPropagation();show();});aH.addEventListener('click',e=>e.stopPropagation());aH.addEventListener('pointerleave',()=>{clearTimeout(this._auT);this._auT=setTimeout(()=>aB.classList.remove('show'),600);});}}
 // Frame path + stroke width: scales with card width (≈0.75px phone, 1px desktop, 2px TV, max 3px); an explicit --xpf-frame-width wins
 _ringPath(){const card=this._$('xcard'),svg=this._$('aur');if(!card||!svg)return;const w=card.clientWidth,h=card.clientHeight;if(!w||!h)return;const cs=getComputedStyle(card);const bw=parseFloat(cs.borderTopWidth)||0;const ov=parseFloat(cs.getPropertyValue('--xpf-frame-width'));const dpr=window.devicePixelRatio||1;const sw=ov>0?ov:Math.min(3,Math.max(dpr>=1.5?0.75:1,Math.round(w/480*100)/100));const i=sw/2,W=w-sw,H=h-sw;let r=(parseFloat(cs.borderTopLeftRadius)||20)-bw-i;r=Math.max(0,Math.min(r,Math.min(W,H)/2));const key=w+'|'+h+'|'+r+'|'+sw;if(key===this._ringKey)return;this._ringKey=key;svg.style.setProperty('--fw',sw+'px');const q=v=>Math.round(v*4)/4;const d='M'+q(i+W/2)+','+q(i)+' H'+q(i+W-r)+' A'+q(r)+','+q(r)+' 0 0 1 '+q(i+W)+','+q(i+r)+' V'+q(i+H-r)+' A'+q(r)+','+q(r)+' 0 0 1 '+q(i+W-r)+','+q(i+H)+' H'+q(i+r)+' A'+q(r)+','+q(r)+' 0 0 1 '+q(i)+','+q(i+H-r)+' V'+q(i+r)+' A'+q(r)+','+q(r)+' 0 0 1 '+q(i+r)+','+q(i)+' Z';this._sa(svg,'viewBox','0 0 '+w+' '+h);['aut','au-s','au-b','au-g','aurhit'].forEach(id=>this._sa(this._$(id),'d',d));}
 _spd(p){const a=Math.abs(p);if(a<10)return 0;let s=Math.max(ANIM_MIN_SPD,ANIM_MAX_SPD-(a/ANIM_MAX_W)*(ANIM_MAX_SPD-ANIM_MIN_SPD));if(a>=3000)s*=0.4;else if(a>=2000)s*=0.6;else if(a>=1000)s*=0.8;return s;}
@@ -1186,7 +1196,7 @@ _cvN(cg,p){if(!cg)return;const t=this._c.flow_density==='full'?3:xpfTier(p,cg.__
 // stay where they are; a new duration would make them jump
 _spdTo(el,sp){if(!el)return;if(XPF_RATE)(this._rq||(this._rq=[])).push([el,FLOW_DUR/sp]);else if(el.__sp!==sp){el.__sp=sp;el.style.setProperty('--spd',sp.toFixed(2)+'s');}}
 _rates(){const q=this._rq;this._rq=null;if(q)for(const [el,r] of q)for(const a of el.getAnimations({subtree:true}))if(a.animationName&&Math.abs(a.playbackRate-r)>0.005)a.updatePlaybackRate(r);}
-_sf(el,id,p,d,c,o){if(!el)return;const cg=this._chv&&el.id!=='fh'?this._$('c'+el.id):null;if(Math.abs(p)<10){this._sa(el,'opacity','0');if(cg)cg.classList.add('idle');return;}if(cg){this._ss(cg,'color',c);cg.classList.remove('idle');this._cvN(cg,p);cg.classList.toggle('rv',d==='fL'||d==='fu');}this._sa(el,'stroke',c);this._sa(el,'opacity',o);if(this._fs[id]!==d){this._fs[id]=d;el.setAttribute('class','fa '+d);this._resync=true;}if(this._c.flow_speed!=='synced'){const fp=this._fsp||(this._fsp={});const sp=Math.min(6,Math.max(0.5,2500/Math.abs(p)));const o0=fp[id];if(!o0||Math.abs(sp-o0)/o0>0.15)fp[id]=sp;this._spdTo(cg||el,fp[id]);}}
+_sf(el,id,p,d,c,o){if(!el)return;const cg=this._chv&&el.id!=='fh'?this._$('c'+el.id):null;if(Math.abs(p)<10){this._sa(el,'opacity','0');if(cg)cg.classList.add('idle');return;}if(cg){this._ss(cg,'color',c);cg.classList.remove('idle');this._cvN(cg,p);cg.classList.toggle('rv',d==='fL'||d==='fu');}this._sa(el,'stroke',c);this._sa(el,'opacity',o);if(this._fs[id]!==d){this._fs[id]=d;el.setAttribute('class','fa '+d);this._resync=true;}if(this._c.flow_speed!=='synced'){const fp=this._fsp||(this._fsp={});const num=(v,d,a,b)=>{const x=parseFloat(v);return Math.min(b,Math.max(a,isNaN(x)?d:x));},fast=num(this._c.flow_fast,0.5,0.2,10),slow=Math.max(fast,num(this._c.flow_slow,6,0.2,30)),sp=Math.min(slow,Math.max(fast,fast*num(this._c.flow_max_power,5000,100,100000)/Math.abs(p)));const o0=fp[id];if(!o0||Math.abs(sp-o0)/o0>0.15)fp[id]=sp;this._spdTo(cg||el,fp[id]);}}
 // Count-up to a new value. An update while it runs lets it finish, or carries on from the number shown when the target changed
 _tween(id,target,fmt){const el=this._$(id);if(!el)return;if(target===null||this._still()){delete this._twq[id];this._st(el,fmt(target));this._twv[id]=target;return;}const q=this._twq[id];if(q&&q.el===el&&Math.abs(q.to-target)<1)return;const from=q&&q.cur!==undefined?q.cur:this._twv[id];if(from===undefined||from===null||Math.abs(target-from)<1){delete this._twq[id];this._st(el,fmt(target));this._twv[id]=target;return;}this._twq[id]={el,from,to:target,fmt,t0:performance.now()};if(!this._twRaf)this._twRaf=requestAnimationFrame(t=>this._twStep(t));}
 _twStep(t){this._twRaf=null;const q=this._twq;let live=false;for(const id in q){const w=q[id];let k=Math.min(1,(t-w.t0)/600);k=1-Math.pow(1-k,3);w.cur=w.from+(w.to-w.from)*k;this._st(w.el,w.fmt(w.cur));if(k<1)live=true;else{this._twv[id]=w.to;delete q[id];}}if(live)this._twRaf=requestAnimationFrame(t2=>this._twStep(t2));}
