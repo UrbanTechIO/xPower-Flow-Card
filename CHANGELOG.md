@@ -1,3 +1,9 @@
+## v1.3.88-urban.28
+
+**Fixes (UrbanTechIO fork)**
+
+- Editor: the Home Assistant icon picker did not appear (the editor is built before it is on the page)
+
 ## v1.3.88-urban.27
 
 **New (UrbanTechIO fork)**

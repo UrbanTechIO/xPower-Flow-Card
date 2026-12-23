@@ -1,10 +1,16 @@
 // xPower Flow Card — Modern power flow card for solar hybrid inverters
 // Copyright (C) 2025 BTNBx — MIT License
-const V='1.3.88-urban.27';
+const V='1.3.88-urban.28';
 
 /* ═══════════════════════════════════════
    CHANGELOG — full history in CHANGELOG.md
    ═══════════════════════════════════════
+## v1.3.88-urban.28
+
+**Fixes (UrbanTechIO fork)**
+
+- Editor: the Home Assistant icon picker did not appear (the editor is built before it is on the page)
+
 ## v1.3.88-urban.27
 
 **New (UrbanTechIO fork)**
@@ -745,7 +751,7 @@ class XPowerFlowCardEditor extends HTMLElement{
   // Entity suggestions while typing: one list per kind of sensor, picked by unit or domain
   _setIcon(n,v){const cfg={...this._config};cfg['extra'+n+'_icon']=v||'generic';this._config=cfg;this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:_xmin(cfg)},bubbles:true,composed:true}));this._render();}
   // Home Assistant's searchable icon list (loaded on demand); until then, or without it, a plain mdi:... box
-  async _iconPickers(){const boxes=[...this.querySelectorAll('.ipick')];boxes.forEach(b=>{const i=b.querySelector('.iptext');if(i)i.addEventListener('change',e=>{e.stopPropagation();const v=i.value.trim();if(!v||xpfIsIco(v))this._setIcon(b.dataset.n,v);});});if(!customElements.get('ha-selector')){try{const h=window.loadCardHelpers&&await window.loadCardHelpers();if(h){const el=await h.createCardElement({type:'button'});if(el.constructor.getConfigElement)await el.constructor.getConfigElement();}}catch(e){}}if(!customElements.get('ha-selector'))return;for(const b of boxes){if(!b.isConnected)continue;const n=b.dataset.n,cur=this._config['extra'+n+'_icon'],pk=document.createElement('ha-selector');pk.hass=this._hass;pk.selector={icon:{}};pk.value=xpfIsIco(cur)?cur:'';pk.addEventListener('value-changed',e=>{e.stopPropagation();const v=e.detail&&e.detail.value||'';if(v!==(xpfIsIco(cur)?cur:''))this._setIcon(n,v);});b.textContent='';b.appendChild(pk);}}
+  async _iconPickers(){const boxes=[...this.querySelectorAll('.ipick')];boxes.forEach(b=>{const i=b.querySelector('.iptext');if(i)i.addEventListener('change',e=>{e.stopPropagation();const v=i.value.trim();if(!v||xpfIsIco(v))this._setIcon(b.dataset.n,v);});});if(!customElements.get('ha-selector')){try{const h=window.loadCardHelpers&&await window.loadCardHelpers();if(h){const el=await h.createCardElement({type:'button'});if(el.constructor.getConfigElement)await el.constructor.getConfigElement();}}catch(e){}}if(!customElements.get('ha-selector'))return;for(const b of boxes){const n=b.dataset.n,cur=this._config['extra'+n+'_icon'],pk=document.createElement('ha-selector');pk.hass=this._hass;pk.selector={icon:{}};pk.value=xpfIsIco(cur)?cur:'';pk.addEventListener('value-changed',e=>{e.stopPropagation();const v=e.detail&&e.detail.value||'';if(v!==(xpfIsIco(cur)?cur:''))this._setIcon(n,v);});b.textContent='';b.appendChild(pk);}}
   _lists(){const st=this._hass&&this._hass.states;if(!st)return '';const by={};for(const id of Object.keys(st).sort())for(const k in XPF_KINDS)if(XPF_KINDS[k](id,st[id].attributes||{}))(by[k]||(by[k]=[])).push(id);
     return Object.keys(by).map(k=>`<datalist id="ed-l-${k}">${by[k].map(id=>`<option value="${this._esc(id)}">${this._esc(st[id].attributes?.friendly_name||'')}</option>`).join('')}</datalist>`).join('');}
 
