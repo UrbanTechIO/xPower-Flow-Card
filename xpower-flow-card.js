@@ -1,10 +1,16 @@
 // xPower Flow Card — Modern power flow card for solar hybrid inverters
 // Copyright (C) 2025 BTNBx — MIT License
-const V='1.3.88-urban.38';
+const V='1.3.88-urban.39';
 
 /* ═══════════════════════════════════════
    CHANGELOG — full history in CHANGELOG.md
    ═══════════════════════════════════════
+## v1.3.88-urban.39
+
+**Fixes (UrbanTechIO fork)**
+
+- Full layout with the grid under the inverter: its cost line was cut off at the bottom
+
 ## v1.3.88-urban.38
 
 **Changes (UrbanTechIO fork)**
@@ -1171,7 +1177,7 @@ this._drawSparks();this._schedule();}catch(e){console.warn('xPower history:',e);
 this._histErr=(this._histErr||0)+1;this._histLastLoad=Date.now()-HIST_INTERVAL+Math.min(HIST_INTERVAL,15000*2**this._histErr);}finally{this._histLoading=false;}}
 
 // Without solar the top of the diagram is cropped: T = first visible row (inner coordinates), pills move down to it
-_lay(){const r=this._lay0();if(this._full()){r.w='translate(462,214)';r.p='translate(-18,228)';}return r;}
+_lay(){const r=this._lay0();if(this._full()){r.w='translate(462,214)';r.p='translate(-18,228)';if(this._moved())r.h=+(r.h+26).toFixed(1);}return r;}
 _lay0(){const c=this._c,fu=this._full();if(!this._ns)return {y:-8,h:478,w:'translate(-20,0)',p:'translate(-20,27)'};const d=c.detail,hW=d!=='essential'&&!!(c.weather_temp||c.weather_humidity||c.weather_entity),hP=d!=='essential'&&d!=='normal'&&!!c.price_sensor;let T=!fu&&(c.extra2_power||c.extra2_switch)?66:!fu&&((c.extra1_power||c.extra1_switch)||(c.extra3_power||c.extra3_switch))?126:176;if(hW||hP)T=Math.min(T,150);const y=+(10+0.95*T).toFixed(1);return {y,h:+(470-y).toFixed(1),w:'translate(-20,'+(T+6)+')',p:'translate('+(hW?90:-20)+','+(T+6)+')'};}
 // Extra consumers 4-6 branch down from the home, mirroring 1-3 above it. Slots: left / centre / right; the EV node keeps the centre when set
 // EV charger on the grid side (#58): wired between the main meter and the inverter, on a shared bus

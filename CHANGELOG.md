@@ -1,3 +1,9 @@
+## v1.3.88-urban.39
+
+**Fixes (UrbanTechIO fork)**
+
+- Full layout with the grid under the inverter: its cost line was cut off at the bottom
+
 ## v1.3.88-urban.38
 
 **Changes (UrbanTechIO fork)**

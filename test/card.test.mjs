@@ -1540,7 +1540,7 @@ test('full layout: nodes 7 to 12 go under the home and the grid moves below the 
   assert.match(six.el.shadowRoot.getElementById('amps').textContent, /4[.,]8 A/);
   const many = mount({ ...FULL, node_layout: 'full', ...extras(12) }, states);
   assert.match(grid(many), /translate\(174,175\)/, 'same row as the battery');
-  assert.equal(height(many), height(six), 'the card does not grow');
+  assert.equal(Math.round(height(many) - height(six)), 26, 'a little room for the grid lines');
   assert.match(many.el.shadowRoot.getElementById('fg').getAttribute('d'), /^M240,358 .* 250,256$/);
   const y = n => +/,([\d.]+)\)/.exec(many.el.shadowRoot.getElementById('ex' + n + 'Icon').getAttribute('transform'))[1];
   for (let n = 1; n <= 6; n++) assert.ok(y(n) < 160, 'above ' + n);
