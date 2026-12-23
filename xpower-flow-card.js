@@ -1,10 +1,16 @@
 // xPower Flow Card — Modern power flow card for solar hybrid inverters
 // Copyright (C) 2025 BTNBx — MIT License
-const V='1.3.88-urban.39';
+const V='1.3.88-urban.40';
 
 /* ═══════════════════════════════════════
    CHANGELOG — full history in CHANGELOG.md
    ═══════════════════════════════════════
+## v1.3.88-urban.40
+
+**Changes (UrbanTechIO fork)**
+
+- Full layout with the grid under the inverter: daily energy and cost are on one line again, as before
+
 ## v1.3.88-urban.39
 
 **Fixes (UrbanTechIO fork)**
@@ -1177,7 +1183,7 @@ this._drawSparks();this._schedule();}catch(e){console.warn('xPower history:',e);
 this._histErr=(this._histErr||0)+1;this._histLastLoad=Date.now()-HIST_INTERVAL+Math.min(HIST_INTERVAL,15000*2**this._histErr);}finally{this._histLoading=false;}}
 
 // Without solar the top of the diagram is cropped: T = first visible row (inner coordinates), pills move down to it
-_lay(){const r=this._lay0();if(this._full()){r.w='translate(462,214)';r.p='translate(-18,228)';if(this._moved())r.h=+(r.h+26).toFixed(1);}return r;}
+_lay(){const r=this._lay0();if(this._full()){r.w='translate(462,214)';r.p='translate(-18,228)';}return r;}
 _lay0(){const c=this._c,fu=this._full();if(!this._ns)return {y:-8,h:478,w:'translate(-20,0)',p:'translate(-20,27)'};const d=c.detail,hW=d!=='essential'&&!!(c.weather_temp||c.weather_humidity||c.weather_entity),hP=d!=='essential'&&d!=='normal'&&!!c.price_sensor;let T=!fu&&(c.extra2_power||c.extra2_switch)?66:!fu&&((c.extra1_power||c.extra1_switch)||(c.extra3_power||c.extra3_switch))?126:176;if(hW||hP)T=Math.min(T,150);const y=+(10+0.95*T).toFixed(1);return {y,h:+(470-y).toFixed(1),w:'translate(-20,'+(T+6)+')',p:'translate('+(hW?90:-20)+','+(T+6)+')'};}
 // Extra consumers 4-6 branch down from the home, mirroring 1-3 above it. Slots: left / centre / right; the EV node keeps the centre when set
 // EV charger on the grid side (#58): wired between the main meter and the inverter, on a shared bus
@@ -1378,8 +1384,6 @@ _rsv(){const c=this._c;const v=c.reserve_entity?this._gv(c.reserve_entity):null;
   _amps(){const g=this._$('amps');if(!g||!this._h)return;const c=this._c,v=this._full()&&c.inverter_current?this._gv(c.inverter_current):null,txt=v===null?'':this._nf(v,1)+' A';if(g.__k===txt)return;g.__k=txt;g.textContent='';if(!txt)return;const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('x','296');t.setAttribute('y','192');t.setAttribute('class','vc');t.textContent=txt;g.appendChild(t);}
   // Full layout: the price in two lines (value, unit) to the left of the grid icon
   _gprice(){const g=this._$('gprice');if(!g||!this._h)return;const c=this._c,d=c.detail,v=this._full()&&c.price_sensor&&d!=='essential'&&d!=='normal'?this._gv(c.price_sensor):null,st=v!==null&&this._h.states[c.price_sensor],lines=st?[this._nf(v,2),(st.attributes&&st.attributes.unit_of_measurement)||''].filter(Boolean):[],mv=this._moved(),x=(mv?240:455)-34,y=400,key=lines.join('|')+'|'+x;if(g.__k===key)return;g.__k=key;g.textContent='';lines.forEach((t2,n)=>{const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('x',String(x));t.setAttribute('y',String(y+n*13));t.setAttribute('class','vc');t.style.textAnchor='end';t.textContent=t2;g.appendChild(t);});}
-  // Grid under the inverter sits between the battery and the lower nodes: its daily line is split so it stays narrow
-  _gdaily(){const nG=this._$('nGrid'),a=this._$('dg'),b=this._$('dg2');if(!nG||!a)return;const mv=this._moved(),parts=mv?[a,b].filter(e=>e&&e.style.display!=='none').flatMap(e=>(e.textContent||'').split(' \u00b7 ')).filter(Boolean):[];for(const e of [a,b])if(e)this._ss(e,'visibility',mv?'hidden':'');let g=this._$('gdaily');if(!g){if(!mv)return;g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('id','gdaily');nG.appendChild(g);this._elc.gdaily=g;}const key=parts.join('|');if(g.__k===key)return;g.__k=key;g.textContent='';parts.forEach((t2,n)=>{const t=a.cloneNode(false);t.removeAttribute('id');t.removeAttribute('style');t.setAttribute('y',String((+a.getAttribute('y')||0)+n*13));t.textContent=t2;g.appendChild(t);});}
   _srcInfo(){const g=this._$('srcinfo');if(!g||!this._h)return;const c=this._c,rows=[];if(c.source_info!==false){const out=this._srcOut().find(x=>x.on),ch=c.charge_source&&this._h.states[c.charge_source];if(out)rows.push(['OUTPUT',out.s,213]);if(ch&&ch.state!=='unknown'&&ch.state!=='unavailable'){const v=ch.state;rows.push(['CHARGE',/only.*solar|solar.*only/i.test(v)?'Solar only':/solar.*(and|\+).*(utility|grid)/i.test(v)?'Solar + grid':v,240]);}}const key=JSON.stringify(rows);if(g.__k===key)return;g.__k=key;g.textContent='';const NS='http://www.w3.org/2000/svg';for(const [label,val,y] of rows){const t=document.createElementNS(NS,'text');t.setAttribute('x','212');t.setAttribute('y',String(y));t.style.textAnchor='end';const a=document.createElementNS(NS,'tspan');a.textContent=label+' ';a.style.cssText='font-size:8px;letter-spacing:.06em;fill:var(--t3)';const b=document.createElementNS(NS,'tspan');b.textContent=val;b.style.cssText='font-size:11.5px;font-weight:600;fill:var(--t1)';t.appendChild(a);t.appendChild(b);g.appendChild(t);}}
   _moreInfo(entityId){if(!entityId)return;this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId},bubbles:true,composed:true}));}
 _setupClicks(){const c=this._c;const bind=(id,entity)=>{const el=this._$(id);if(el&&entity)el.addEventListener('click',()=>this._moreInfo(entity));};bind('nSolar',c.solar);bind('nGrid',this._evBus()&&c.grid_meter?c.grid_meter:c.grid);bind('nLoad',c.load);bind('nBak',c.backup_power);bind('nBat',c.battery||c.soc);{const bi=this._$('batIcon');if(bi&&c.reserve_entity)bi.addEventListener('click',(e)=>{e.stopPropagation();this._moreInfo(c.reserve_entity);});}bind('nEV',c.ev_power||c.ev_soc);bind('nChg',c.charger_ac_power);{const iv=this._$('nInv');if(iv&&this._srcOn())iv.addEventListener('click',()=>this._srcOpen());{const am=this._$('amps');if(am&&c.inverter_current)am.addEventListener('click',()=>this._moreInfo(c.inverter_current));}{const gp=this._$('gprice');if(gp&&c.price_sensor)gp.addEventListener('click',()=>this._moreInfo(c.price_sensor));}const si=this._$('srcinfo');if(si&&this._srcOn())si.addEventListener('click',()=>this._srcOpen());const po=this._$('srcpop');if(po){po.addEventListener('click',e=>{if(e.target===po)this._srcClose();});po.addEventListener('keydown',e=>{if(e.key==='Escape')this._srcClose();});}}XN.forEach(n=>{const el=this._$('nExtra'+n),sw=c['extra'+n+'_switch'],p=c['extra'+n+'_power'];if(!el)return;if(p||sw)el.addEventListener('click',()=>this._moreInfo(p||sw));const on=e=>{e.stopPropagation();this._moreInfo(sw||p);};for(const id of ['exhit'+n,'ex'+n+'Icon']){const h=this._$(id);if(h&&(p||sw))h.addEventListener('click',on);}});const hit=this._$('srhit'),sg=this._$('sunRing');if(hit&&sg)hit.addEventListener('click',(e)=>{e.stopPropagation();sg.classList.add('srshow');clearTimeout(this._srT);this._srT=setTimeout(()=>sg.classList.remove('srshow'),3000);});[1,2,3].forEach(k=>{const g=this._$('mp'+k);if(g)g.addEventListener('click',(e)=>{e.stopPropagation();this._moreInfo(g.dataset.e);});});const aH=this._$('auhit'),aB=this._$('aulbl');if(aH&&aB){const show=()=>{aB.classList.add('show');clearTimeout(this._auT);this._auT=setTimeout(()=>aB.classList.remove('show'),3000);};aH.addEventListener('pointerenter',show);aH.addEventListener('pointerdown',e=>{e.stopPropagation();show();});aH.addEventListener('click',e=>e.stopPropagation());aH.addEventListener('pointerleave',()=>{clearTimeout(this._auT);this._auT=setTimeout(()=>aB.classList.remove('show'),600);});}}
@@ -1604,7 +1608,7 @@ XN.forEach(n=>{
 
 // Phase lock — restart all flow animations in the same frame so pulses relay through the inverter
 if(this._resync&&c.flow_speed==='synced'&&!this._relayOn()){const half='-'+((XPF_RATE?FLOW_DUR:this._syncSpd)/2).toFixed(2)+'s';FLOW_IDS.map(id=>this._$(id)).filter(Boolean).forEach(el=>{let d='0s';if(el.id==='fh'||el.id==='fh2'||el.id==='fh3')d=half;else if(el.id==='fb'&&this._fs['b']==='fd')d=half;else if(el.id==='fg'&&this._fs['g']==='fL')d=half;el.style.animationDelay=d;if(el.getAnimations)el.getAnimations().forEach(a=>{a.currentTime=0;});});}
-this._gprice();try{this._motion();}catch(e){console.error('xPower motion',e);}this._resync=false;this._rates();this._gdaily();
+this._gprice();try{this._motion();}catch(e){console.error('xPower motion',e);}this._resync=false;this._rates();
 
 const batCap=c.battery_capacity??5120;const shuSoc=this._rsv();
 const brEl=this._$('br'),br2=this._$('br2'),brG=this._$('brg');let rt=null;

@@ -1540,7 +1540,7 @@ test('full layout: nodes 7 to 12 go under the home and the grid moves below the 
   assert.match(six.el.shadowRoot.getElementById('amps').textContent, /4[.,]8 A/);
   const many = mount({ ...FULL, node_layout: 'full', ...extras(12) }, states);
   assert.match(grid(many), /translate\(174,175\)/, 'same row as the battery');
-  assert.equal(Math.round(height(many) - height(six)), 26, 'a little room for the grid lines');
+  assert.equal(height(many), height(six), 'the card does not grow');
   assert.match(many.el.shadowRoot.getElementById('fg').getAttribute('d'), /^M240,358 .* 250,256$/);
   const y = n => +/,([\d.]+)\)/.exec(many.el.shadowRoot.getElementById('ex' + n + 'Icon').getAttribute('transform'))[1];
   for (let n = 1; n <= 6; n++) assert.ok(y(n) < 160, 'above ' + n);
@@ -1591,17 +1591,4 @@ test('chart header: the newest point falls back to the live value instead of --'
   el._chHead();
   if (nk >= 8) assert.match(el.shadowRoot.getElementById('cvE').textContent, /--/, 'an old empty point stays empty');
   c.close();
-});
-
-test('full layout: below the inverter the grid daily energy and cost stand on separate lines', () => {
-  const extras = Object.fromEntries(Array.from({ length: 7 }, (_, i) => ['extra' + (i + 1) + '_power', 'sensor.x']));
-  const states = ok({ 'sensor.x': st(100), 'sensor.ic': st(1.34, 'SYP') });
-  const c = mount({ ...FULL, node_layout: 'full', import_cost: 'sensor.ic', ...extras }, states);
-  const lines = [...c.el.shadowRoot.querySelectorAll('#gdaily text')].map(e => e.textContent);
-  assert.ok(lines.length >= 2 && lines.every(l => !l.includes('·')), lines.join('|'));
-  assert.equal(c.el.shadowRoot.getElementById('dg').style.visibility, 'hidden');
-  c.close();
-  const few = mount({ ...FULL, node_layout: 'full', import_cost: 'sensor.ic' }, states);
-  assert.equal(few.el.shadowRoot.getElementById('dg').style.visibility, '');
-  few.close();
 });

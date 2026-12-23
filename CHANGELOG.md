@@ -1,3 +1,9 @@
+## v1.3.88-urban.40
+
+**Changes (UrbanTechIO fork)**
+
+- Full layout with the grid under the inverter: daily energy and cost are on one line again, as before
+
 ## v1.3.88-urban.39
 
 **Fixes (UrbanTechIO fork)**
