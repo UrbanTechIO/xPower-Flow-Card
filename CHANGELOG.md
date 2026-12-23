@@ -1,3 +1,19 @@
+## v1.3.88-urban.27
+
+**New (UrbanTechIO fork)**
+
+- Full layout: up to twelve extra loads; 7 to 12 sit under the home, and the grid then moves below the inverter (the card grows taller)
+- Full layout: inverter output current under the inverter (`inverter_current`)
+- Extra load icons can be picked from Home Assistant's icon list
+
+**Changes**
+
+- Full layout: temperature, humidity and price moved to the middle of the left side
+
+**Fixes**
+
+- Editor: switch, select and current boxes now suggest matching entities
+
 ## v1.3.88-urban.26
 
 **Fixes (UrbanTechIO fork)**

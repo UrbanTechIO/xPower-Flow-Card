@@ -1542,3 +1542,32 @@ test('full layout: the pulse glows and the home glow pulses on arrival', () => {
   assert.equal(c.errors.length, 0, c.errors.join(' | '));
   c.close();
 });
+
+test('full layout: nodes 7 to 12 go under the home and the grid moves below the inverter', () => {
+  const extras = n => Object.fromEntries(Array.from({ length: n }, (_, i) => ['extra' + (i + 1) + '_power', 'sensor.x']));
+  const states = ok({ 'sensor.x': st(100), 'sensor.amp': st(4.76, 'A') });
+  const grid = c => c.el.shadowRoot.getElementById('nGrid').getAttribute('transform');
+  const height = c => +c.el.shadowRoot.getElementById('main').getAttribute('viewBox').split(' ')[3];
+  const six = mount({ ...FULL, node_layout: 'full', inverter_current: 'sensor.amp', ...extras(6) }, states);
+  assert.match(grid(six), /translate\(389,175\)/);
+  assert.match(six.el.shadowRoot.getElementById('amps').textContent, /4[.,]8 A/);
+  const many = mount({ ...FULL, node_layout: 'full', ...extras(12) }, states);
+  assert.match(grid(many), /translate\(184,270\)/);
+  assert.ok(height(many) > height(six) + 80, 'taller card');
+  assert.match(many.el.shadowRoot.getElementById('fg').getAttribute('d'), /^M250,457 L250,256$/);
+  const y = n => +/,([\d.]+)\)/.exec(many.el.shadowRoot.getElementById('ex' + n + 'Icon').getAttribute('transform'))[1];
+  for (let n = 1; n <= 6; n++) assert.ok(y(n) < 160, 'above ' + n);
+  for (let n = 7; n <= 12; n++) assert.ok(y(n) > 300 && y(n) < 450, 'under ' + n);
+  [six, many].forEach(c => { assert.equal(c.errors.length, 0, c.errors.join(' | ')); c.close(); });
+});
+
+test('editor: switch boxes suggest switches, icons can be typed as mdi', () => {
+  const e = editor({ type: TYPE, preset: 'deye', language: 'en' });
+  assert.equal(e.field('extra1_switch').getAttribute('list'), 'ed-l-switch');
+  assert.equal(e.field('charge_source').getAttribute('list'), 'ed-l-select');
+  assert.equal(e.field('extra9_power').getAttribute('list'), 'ed-l-power');
+  const box = e.ed.querySelector('.ipick[data-n="2"] .iptext');
+  box.value = 'mdi:fridge';
+  box.dispatchEvent(new (e.ed.ownerDocument.defaultView.Event)('change', { bubbles: true }));
+  assert.equal(e.full().extra2_icon, 'mdi:fridge');
+});
