@@ -1,3 +1,10 @@
+## v1.3.88-urban.30
+
+**Changes (UrbanTechIO fork)**
+
+- Compact extra load nodes without the toggle: tap the icon to open the switch (more-info), tap the text for the power sensor
+- A node is grey while nothing is consumed (10 W or less); a node with a switch only is grey while off
+
 ## v1.3.88-urban.29
 
 **Changes (UrbanTechIO fork)**

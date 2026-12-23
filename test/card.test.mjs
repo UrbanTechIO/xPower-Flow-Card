@@ -1275,28 +1275,26 @@ test('editor: entity fields suggest matching sensors', () => {
   assert.equal(ed.querySelectorAll('[id="x"]').length, 0);
 });
 
-test('extra consumer switch: only the toggle switches, the node opens more-info, state drives toggle and dimming', () => {
-  const calls = [];
-  const c = mount({ ...FULL, extra1_power: 'sensor.heater', extra1_switch: 'switch.heater' },
-    ok({ 'sensor.heater': st(0), 'switch.heater': { state: 'off', attributes: {} } }),
-    { hass: { callService: (d, s, data) => calls.push([d, s, data.entity_id]) } });
-  const w = c.el.ownerDocument.defaultView;
-  const sw = c.el.shadowRoot.getElementById('exsw1');
-  assert.ok(sw, 'toggle drawn');
-  assert.equal(sw.querySelector('.xswk').getAttribute('cx'), '-7');
-  assert.equal(c.el.shadowRoot.getElementById('ex1Icon').style.getPropertyValue('--load'), '#8a909a', 'icon grey while off');
-  assert.ok(c.el.shadowRoot.querySelector('#nExtra1 .xnb'), 'grey border box');
-  c.el.shadowRoot.getElementById('exsw1').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
-  assert.deepEqual(calls, [['homeassistant', 'toggle', 'switch.heater']]);
-  c.set(ok({ 'sensor.heater': st(0), 'switch.heater': { state: 'on', attributes: {} } }));
-  assert.equal(sw.querySelector('.xswk').getAttribute('cx'), '7');
-  assert.equal(c.el.shadowRoot.getElementById('ex1Icon').style.getPropertyValue('--load'), '', 'icon in its own colour while on');
+test('extra node: no toggle, icon opens the switch, text the sensor, grey while nothing is consumed', () => {
+  const infos = [], calls = [];
+  const sw = state => ({ state, attributes: {} });
+  const c = mount({ ...FULL, extra1_power: 'sensor.heater', extra1_switch: 'switch.heater', extra2_switch: 'light.lamp' },
+    ok({ 'sensor.heater': st(0), 'switch.heater': sw('on'), 'light.lamp': sw('on') }), { hass: { callService: (...a) => calls.push(a) } });
+  const w = c.el.ownerDocument.defaultView, r = c.el.shadowRoot;
+  c.el.addEventListener('hass-more-info', e => infos.push(e.detail.entityId));
+  const tap = id => r.getElementById(id).dispatchEvent(new w.MouseEvent('click', { bubbles: true, composed: true }));
+  assert.equal(r.getElementById('exsw1'), null, 'no toggle');
+  tap('exhit1'); tap('ex1Icon'); tap('ex1val'); tap('exhit2');
+  assert.deepEqual(infos, ['switch.heater', 'switch.heater', 'sensor.heater', 'light.lamp']);
+  assert.equal(calls.length, 0, 'tapping never switches by itself');
+  const grey = n => r.getElementById('ex' + n + 'Icon').style.getPropertyValue('--load');
+  assert.equal(grey(1), '#8a909a', 'switched on but 0 W: grey');
+  assert.equal(grey(2), '', 'switch only, on: coloured');
+  c.set(ok({ 'sensor.heater': st(800), 'switch.heater': sw('on'), 'light.lamp': sw('off') }));
+  assert.equal(grey(1), '');
+  assert.equal(grey(2), '#8a909a');
   c.close();
-  const only = mount({ ...FULL, extra2_switch: 'light.lamp' }, ok({ 'light.lamp': { state: 'on', attributes: {} } }));
-  assert.notEqual(only.el.shadowRoot.getElementById('nExtra2').style.display, 'none', 'switch-only node is shown');
-  only.close();
 });
-
 test('inverter tap opens the source popup: output switches and charge select, with retry when unconfirmed', () => {
   const calls = [];
   const sel = (state) => ({ state, attributes: { options: ['Solar first', 'Solar and utility', 'Solar charging only'] } });
@@ -1368,13 +1366,15 @@ test('full node layout: sources around the inverter, curved or straight flows, e
   assert.equal(r.querySelectorAll('.cvg').length, 0, 'curved flows use the comet dashes');
   for (const n of [1, 2, 4, 5, 6]) assert.ok(r.querySelector('#nExtra' + n + ' .xnb'), 'box ' + n);
   assert.equal(r.getElementById('nExtra3'), null, 'unused slot absent');
-  assert.ok(r.getElementById('exsw1') && r.getElementById('exsw4'), 'toggles');
-  assert.equal(r.getElementById('exsw2'), null, 'no toggle without a switch');
+  assert.equal(r.getElementById('exsw1'), null, 'no toggles');
   const xy = n => /translate\(([\d.]+),([\d.]+)\)/.exec(r.getElementById('ex' + n + 'Icon').getAttribute('transform')).slice(1).map(Number);
   assert.ok(xy(1)[0] < xy(2)[0] && xy(1)[1] === xy(2)[1] && xy(4)[1] > xy(1)[1] && xy(5)[1] === xy(4)[1] && xy(6)[1] > xy(4)[1], 'two columns, row by row');
   assert.ok(xy(6)[1] <= 155, 'all above the home');
-  r.getElementById('exsw1').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
-  assert.deepEqual(calls, [['homeassistant', 'toggle', 'switch.a']]);
+  const infos = [];
+  c.el.addEventListener('hass-more-info', e => infos.push(e.detail.entityId));
+  r.getElementById('exhit1').dispatchEvent(new w.MouseEvent('click', { bubbles: true, composed: true }));
+  assert.deepEqual(infos, ['switch.a']);
+  assert.equal(calls.length, 0);
   assert.equal(c.errors.length, 0, c.errors.join(' | '));
   c.close();
   const sq = mount({ ...cfg, flow_lines: 'straight' }, states);
@@ -1392,19 +1392,6 @@ test('editor: grouped into sections, every entity box appears once, new options 
   assert.ok(e.ed.querySelector('details.sec[data-k="basics"]').open, 'basics open first');
   assert.equal(e.change('layout', 'full').node_layout, 'full');
   assert.equal(e.change('hgm', 'false').home_glow_mix, false);
-});
-
-test('switch node: icon or text opens more-info and does not toggle', () => {
-  const calls = [], infos = [];
-  const c = mount({ ...FULL, extra1_power: 'sensor.heater', extra1_switch: 'switch.heater' },
-    ok({ 'sensor.heater': st(0), 'switch.heater': { state: 'off', attributes: {} } }),
-    { hass: { callService: (...a) => calls.push(a) } });
-  const w = c.el.ownerDocument.defaultView;
-  c.el.addEventListener('hass-more-info', e => infos.push(e.detail.entityId));
-  for (const id of ['ex1Icon', 'ex1val', 'ex1lbl']) c.el.shadowRoot.getElementById(id).dispatchEvent(new w.MouseEvent('click', { bubbles: true, composed: true }));
-  assert.deepEqual(infos, ['sensor.heater', 'sensor.heater', 'sensor.heater']);
-  assert.equal(calls.length, 0);
-  c.close();
 });
 
 test('line speed follows flow_max_power, flow_fast and flow_slow', () => {
