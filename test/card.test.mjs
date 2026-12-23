@@ -1568,3 +1568,11 @@ test('full layout: the price stands in two lines beside the grid icon', () => {
   assert.equal(lines[0].getAttribute('x'), '421');
   c.close();
 });
+
+test('full layout: node lines are right angles when the line style is straight', () => {
+  for (const [flow_lines, curved] of [['straight', false], ['curved', true]]) {
+    const c = mount({ ...FULL, node_layout: 'full', flow_lines, extra1_power: 'sensor.x', extra7_power: 'sensor.x', extra2_power: 'sensor.x', extra3_power: 'sensor.x', extra4_power: 'sensor.x', extra5_power: 'sensor.x', extra6_power: 'sensor.x' }, ok({ 'sensor.x': st(100) }));
+    for (const id of ['fex1', 'fex7']) assert.equal(/C/.test(c.el.shadowRoot.getElementById(id).getAttribute('d')), curved, id + ' ' + flow_lines);
+    c.close();
+  }
+});

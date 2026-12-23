@@ -1,3 +1,9 @@
+## v1.3.88-urban.33
+
+**Fixes (UrbanTechIO fork)**
+
+- Full layout: the lines from the house to the extra loads follow `flow_lines`: right angles when set to straight
+
 ## v1.3.88-urban.32
 
 **Changes (UrbanTechIO fork)**
