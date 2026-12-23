@@ -1,3 +1,9 @@
+## v1.3.88-urban.29
+
+**Changes (UrbanTechIO fork)**
+
+- Full layout: the inverter current is plain text above the temperature, in the same style, without a border
+
 ## v1.3.88-urban.28
 
 **Fixes (UrbanTechIO fork)**
