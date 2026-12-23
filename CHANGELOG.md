@@ -1,3 +1,9 @@
+## v1.3.88-urban.37
+
+**Fixes (UrbanTechIO fork)**
+
+- Chart headers: touching the newest point showed `--` when that time slot had no history yet; the live value is shown instead
+
 ## v1.3.88-urban.36
 
 **Fixes (UrbanTechIO fork)**

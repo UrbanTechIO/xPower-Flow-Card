@@ -1576,3 +1576,19 @@ test('full layout: node lines are right angles when the line style is straight',
     c.close();
   }
 });
+
+test('chart header: the newest point falls back to the live value instead of --', () => {
+  const c = mount({ ...FULL }, ok());
+  const el = c.el, nk = Math.floor((Date.now() - (el._histT0 || el._mid())) / (86400000 / 96));
+  el._hist = { solar: [], load: [], grid: [], bat: [], soc: [] };
+  el._live = { s: 700, l: 118, g: 0, b: -542, soc: 99 };
+  el._chK = nk;
+  el._chHead();
+  const head = el.shadowRoot.getElementById('cvE').textContent;
+  assert.match(head, /118 W/);
+  assert.doesNotMatch(head.split('fcst')[0], /--/);
+  el._chK = Math.max(0, nk - 8);
+  el._chHead();
+  if (nk >= 8) assert.match(el.shadowRoot.getElementById('cvE').textContent, /--/, 'an old empty point stays empty');
+  c.close();
+});
