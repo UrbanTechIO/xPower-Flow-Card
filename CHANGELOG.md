@@ -1,3 +1,9 @@
+## v1.3.88-urban.38
+
+**Changes (UrbanTechIO fork)**
+
+- Full layout with more than six extra loads: the grid sits almost straight below the inverter, a little to the left, with its daily energy and cost on separate lines
+
 ## v1.3.88-urban.37
 
 **Fixes (UrbanTechIO fork)**
