@@ -1,3 +1,10 @@
+## v1.3.88-urban.32
+
+**Changes (UrbanTechIO fork)**
+
+- Full layout: the electricity price is shown in two lines to the left of the grid icon
+- Full layout: temperature and humidity are stacked under the HOME title
+
 ## v1.3.88-urban.31
 
 **Changes (UrbanTechIO fork)**

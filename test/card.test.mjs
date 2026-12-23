@@ -1558,3 +1558,13 @@ test('editor: switch boxes suggest switches, icons can be typed as mdi', () => {
   box.dispatchEvent(new (e.ed.ownerDocument.defaultView.Event)('change', { bubbles: true }));
   assert.equal(e.full().extra2_icon, 'mdi:fridge');
 });
+
+test('full layout: the price stands in two lines beside the grid icon', () => {
+  const c = mount({ ...FULL, node_layout: 'full', price_sensor: 'sensor.price' }, ok({ 'sensor.price': st(6, 'SYP/kWh') }));
+  const lines = [...c.el.shadowRoot.querySelectorAll('#gprice text')];
+  assert.equal(lines.length, 2);
+  assert.match(lines[0].textContent, /^6/);
+  assert.equal(lines[1].textContent, 'SYP/kWh');
+  assert.equal(lines[0].getAttribute('x'), '421');
+  c.close();
+});
