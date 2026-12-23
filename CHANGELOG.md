@@ -1,3 +1,9 @@
+## v1.3.88-urban.36
+
+**Fixes (UrbanTechIO fork)**
+
+- Full layout: the solar line enters the inverter at the top centre
+
 ## v1.3.88-urban.35
 
 **Changes (UrbanTechIO fork)**

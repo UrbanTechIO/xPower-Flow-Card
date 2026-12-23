@@ -1,10 +1,16 @@
 // xPower Flow Card — Modern power flow card for solar hybrid inverters
 // Copyright (C) 2025 BTNBx — MIT License
-const V='1.3.88-urban.35';
+const V='1.3.88-urban.36';
 
 /* ═══════════════════════════════════════
    CHANGELOG — full history in CHANGELOG.md
    ═══════════════════════════════════════
+## v1.3.88-urban.36
+
+**Fixes (UrbanTechIO fork)**
+
+- Full layout: the solar line enters the inverter at the top centre
+
 ## v1.3.88-urban.35
 
 **Changes (UrbanTechIO fork)**
@@ -1333,7 +1339,7 @@ _rsv(){const c=this._c;const v=c.reserve_entity?this._gv(c.reserve_entity):null;
   _bcl(soc){const k=soc===null?'n':Math.round(Math.max(0,Math.min(100,soc)));if(k===this._bck)return this._bcs;const {css,rgb}=this._bcc(k==='n'?null:k);this._bck=k;this._bcs=css;this._bcr=rgb;if(this.style){this.style.setProperty('--orange','var(--xpf-orange,'+css+')');this.style.setProperty('--charge','var(--xpf-charge,'+css+')');}return css;}
   _full(){return this._c.node_layout==='full'&&!this._ns;}
   _fpd(){if(this._moved()){const c=this._c,f=this._fpd0();f.g=c.flow_lines==='straight'?'M205,360 L205,330 L250,330 L250,256':'M205,360 C205,312 250,318 250,256';return f;}return this._fpd0();}
-  _fpd0(){if(!this._full())return {s:'M250,96 L250,187.7',b:'M250,262.4 L250,364',g:'M90,225 L212.7,225',h:'M287.4,225 L395,225'};if(this._c.flow_lines==='straight')return {s:'M45,98 L45,146 L232,146 L232,194',b:'M232,256 L232,312 L45,312 L45,364',g:'M455,370 L455,312 L268,312 L268,256',h:'M287.4,225 L389,225'};return {s:'M45,98 C45,150 232,140 232,194',b:'M232,256 C232,312 45,312 45,364',g:'M455,370 C455,318 268,312 268,256',h:'M287.4,225 L389,225'};}
+  _fpd0(){if(!this._full())return {s:'M250,96 L250,187.7',b:'M250,262.4 L250,364',g:'M90,225 L212.7,225',h:'M287.4,225 L395,225'};if(this._c.flow_lines==='straight')return {s:'M45,98 L45,146 L250,146 L250,194',b:'M232,256 L232,312 L45,312 L45,364',g:'M455,370 L455,312 L268,312 L268,256',h:'M287.4,225 L389,225'};return {s:'M45,98 C45,150 250,140 250,194',b:'M232,256 C232,312 45,312 45,364',g:'M455,370 C455,318 268,312 268,256',h:'M287.4,225 L389,225'};}
   _ftr(){if(!this._full())return {s:'',g:'',h:'',b:''};return {s:' transform="translate(-205,0)"',g:this._moved()?' transform="translate(139,175)"':' transform="translate(389,175)"',h:' transform="translate(-6,0)"',b:' transform="translate(-205,0)"'};}
   _fx(){return null;}
   _exList(){const c=this._c;return XN.filter(n=>c['extra'+n+'_power']||c['extra'+n+'_switch']);}
