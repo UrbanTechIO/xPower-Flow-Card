@@ -1,3 +1,9 @@
+## v1.3.88-urban.35
+
+**Changes (UrbanTechIO fork)**
+
+- Full layout with more than six extra loads: the grid stays in the battery's row, just left of the inverter's centre, instead of far below; the card no longer grows taller for it
+
 ## v1.3.88-urban.34
 
 **Changes (UrbanTechIO fork)**

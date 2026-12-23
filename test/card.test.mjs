@@ -1539,9 +1539,9 @@ test('full layout: nodes 7 to 12 go under the home and the grid moves below the 
   assert.match(grid(six), /translate\(389,175\)/);
   assert.match(six.el.shadowRoot.getElementById('amps').textContent, /4[.,]8 A/);
   const many = mount({ ...FULL, node_layout: 'full', ...extras(12) }, states);
-  assert.match(grid(many), /translate\(184,270\)/);
-  assert.ok(height(many) > height(six) + 80, 'taller card');
-  assert.match(many.el.shadowRoot.getElementById('fg').getAttribute('d'), /^M250,457 L250,256$/);
+  assert.match(grid(many), /translate\(139,175\)/, 'same row as the battery');
+  assert.equal(height(many), height(six), 'the card does not grow');
+  assert.match(many.el.shadowRoot.getElementById('fg').getAttribute('d'), /^M205,360 .* 250,256$/);
   const y = n => +/,([\d.]+)\)/.exec(many.el.shadowRoot.getElementById('ex' + n + 'Icon').getAttribute('transform'))[1];
   for (let n = 1; n <= 6; n++) assert.ok(y(n) < 160, 'above ' + n);
   for (let n = 7; n <= 12; n++) assert.ok(y(n) > 300 && y(n) < 450, 'under ' + n);
