@@ -1,3 +1,10 @@
+## v1.3.88-urban.31
+
+**Changes (UrbanTechIO fork)**
+
+- Full layout: the lines to the extra loads leave from the tip of the house (and from under its readings for the loads below), curve to the middle and run between the two columns
+- Full layout: the HOME title sits to the right of the house icon
+
 ## v1.3.88-urban.30
 
 **Changes (UrbanTechIO fork)**
