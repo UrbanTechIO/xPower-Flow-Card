@@ -1,10 +1,16 @@
 // xPower Flow Card — Modern power flow card for solar hybrid inverters
 // Copyright (C) 2025 BTNBx — MIT License
-const V='1.3.88-urban.33';
+const V='1.3.88-urban.34';
 
 /* ═══════════════════════════════════════
    CHANGELOG — full history in CHANGELOG.md
    ═══════════════════════════════════════
+## v1.3.88-urban.34
+
+**Changes (UrbanTechIO fork)**
+
+- Full layout: with only one or two extra loads the row sits a bit higher above the home
+
 ## v1.3.88-urban.33
 
 **Fixes (UrbanTechIO fork)**
@@ -1326,7 +1332,7 @@ _rsv(){const c=this._c;const v=c.reserve_entity?this._gv(c.reserve_entity):null;
   _fx(){return null;}
   _exList(){const c=this._c;return XN.filter(n=>c['extra'+n+'_power']||c['extra'+n+'_switch']);}
   _moved(){return this._full()&&this._exList().length>6;}
-  _xfull(){const list=this._exList(),up=list.slice(0,6),down=list.slice(6,12);let o='';const node=(n,k,ay)=>{const col=k%2;o+=this._xsn(n,col?473:335,ay,(this._c.flow_lines==='straight'?(ay<225?'M428,192 L428,178 L404,178':'M428,296 L428,310 L404,310'):(ay<225?'M428,192 C428,174 404,182 404,164':'M428,296 C428,312 404,304 404,320'))+' L404,'+ay+' L'+(col?427:381)+','+ay);};up.forEach((n,k)=>node(n,k,146-(Math.ceil(up.length/2)-1-Math.floor(k/2))*46));down.forEach((n,k)=>node(n,k,322+Math.floor(k/2)*46));return o;}
+  _xfull(){const list=this._exList(),up=list.slice(0,6),down=list.slice(6,12);let o='';const node=(n,k,ay)=>{const col=k%2;o+=this._xsn(n,col?473:335,ay,(this._c.flow_lines==='straight'?(ay<225?'M428,192 L428,178 L404,178':'M428,296 L428,310 L404,310'):(ay<225?'M428,192 C428,174 404,182 404,164':'M428,296 C428,312 404,304 404,320'))+' L404,'+ay+' L'+(col?427:381)+','+ay);};up.forEach((n,k)=>node(n,k,(list.length<=2?122:146)-(Math.ceil(up.length/2)-1-Math.floor(k/2))*46));down.forEach((n,k)=>node(n,k,322+Math.floor(k/2)*46));return o;}
   _xsn(n,cx,ay,d){const ic=this._xci(n);return '<g id="nExtra'+n+'" class="ct" style="display:none"><path class="fl" d="'+d+'"/><path id="fex'+n+'" class="fa" d="'+d+'" pathLength="100" opacity="0"/>'+(this._cv?this._cv('fex'+n,d):'')+'<rect class="xnb" x="'+(cx-46)+'" y="'+(ay-20)+'" width="92" height="40" rx="10" fill="rgba(128,134,144,0.07)" stroke="var(--xnb,#8a909a)" stroke-width="1.3"/><g id="ex'+n+'Icon" transform="translate('+(cx-30)+','+ay+') scale(1.05)">'+ic+'</g><rect id="exhit'+n+'" x="'+(cx-46)+'" y="'+(ay-20)+'" width="31" height="40" fill="transparent" style="cursor:pointer"/><text x="'+(cx-14)+'" y="'+(ay-4)+'" class="vl" style="text-anchor:start" id="ex'+n+'lbl" font-size="8"></text><text x="'+(cx-14)+'" y="'+(ay+11)+'" style="fill:var(--load);font-size:12px;font-weight:600;text-anchor:start" id="ex'+n+'val"></text></g>';}
   _relayOn(){return this._full()&&this._c.flow_sequence!==false;}
   // Seconds per run of a line: by its power, never slower than the line's own minimum (flow_slow / flow_min_<line>)
