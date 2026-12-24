@@ -1,3 +1,9 @@
+## v1.3.88-urban.41
+
+**Changes (UrbanTechIO fork)**
+
+- Two PV inputs: a small sun for each, merging into a total; name them with `pv1_name` / `pv2_name`
+
 ## v1.3.88-urban.40
 
 **Changes (UrbanTechIO fork)**
