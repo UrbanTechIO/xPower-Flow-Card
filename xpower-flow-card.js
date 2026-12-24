@@ -1,10 +1,16 @@
 // xPower Flow Card — Modern power flow card for solar hybrid inverters
 // Copyright (C) 2025 BTNBx — MIT License
-const V='1.3.88-urban.41';
+const V='1.3.88-urban.42';
 
 /* ═══════════════════════════════════════
    CHANGELOG — full history in CHANGELOG.md
    ═══════════════════════════════════════
+## v1.3.88-urban.42
+
+**Fixes (UrbanTechIO fork)**
+
+- Two PV: the total's trend arrow sits outside its box
+
 ## v1.3.88-urban.41
 
 **Changes (UrbanTechIO fork)**
@@ -642,7 +648,7 @@ const xpfKind=k=>/_switch$|^output_source_/.test(k)?'switch':k==='charge_source'
 const SUNTICKS=(()=>{let s='';const N=96;const cl=t=>{const m=(a,b)=>Math.round(a+(b-a)*t).toString(16).padStart(2,'0');return '#'+m(255,224)+m(167,83)+m(38,63);};for(let i=0;i<N;i++){const t=i/(N-1),a=(-135+270*t)*Math.PI/180,sn=Math.sin(a),cs=Math.cos(a);s+=`<line class="srtk" stroke="${cl(t)}" x1="${(250+32*sn).toFixed(2)}" y1="${(38-32*cs).toFixed(2)}" x2="${(250+40*sn).toFixed(2)}" y2="${(38-40*cs).toFixed(2)}"/>`;}return s;})();
 const MPPT_ROWS=[1,2,3].map(k=>`<g id="mp${k}" class="mpr" style="display:none"><rect x="108" y="-7" width="90" height="14" fill="transparent" pointer-events="all"/><text id="ml${k}" x="112" y="0" class="pvh" style="text-anchor:start"></text><text id="mw${k}" x="166" y="0" class="pvv" style="text-anchor:end;fill:var(--t1);opacity:0.8"></text><text id="mv${k}" x="172" y="0" class="pvu" style="text-anchor:start"></text></g>`).join('');
 // Two PV inputs: a small sun each (name above, power and voltage below), lines merging into the total
-const TWIN_SVG=`<g id="twin" style="display:none">${[1,2].map(k=>{const x=k===1?220:280,d=`M${x},48 C${x},59 250,53 250,65`;return `<g id="tw${k}" style="cursor:pointer"><rect x="${x-23}" y="-20" width="46" height="68" fill="transparent" pointer-events="all"/><text x="${x}" y="-11" class="vl" id="twn${k}" style="font-size:8px;letter-spacing:0"></text><g id="twsun${k}"><use href="#sunG" transform="translate(${x} 9) scale(0.65) translate(-250 -38)"/></g><text x="${x}" y="33" class="vc" id="tww${k}" style="font-size:12px;font-weight:700;fill:var(--t1)"></text><text x="${x}" y="44" class="vc" id="twv${k}" style="font-size:9px"></text></g><path class="fl" id="twl${k}" d="${d}"/><path class="twf" id="twf${k}" d="${d}" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 5"/>`;}).join('')}<rect x="189" y="66" width="122" height="28" rx="10" fill="rgba(128,134,144,0.07)" stroke="var(--xnb,#8a909a)" stroke-width="1.3"/></g>`;
+const TWIN_SVG=`<g id="twin" style="display:none">${[1,2].map(k=>{const x=k===1?220:280,d=`M${x},48 C${x},59 250,53 250,65`;return `<g id="tw${k}" style="cursor:pointer"><rect x="${x-23}" y="-20" width="46" height="68" fill="transparent" pointer-events="all"/><text x="${x}" y="-11" class="vl" id="twn${k}" style="font-size:8px;letter-spacing:0"></text><g id="twsun${k}"><use href="#sunG" transform="translate(${x} 9) scale(0.65) translate(-250 -38)"/></g><text x="${x}" y="33" class="vc" id="tww${k}" style="font-size:12px;font-weight:700;fill:var(--t1)"></text><text x="${x}" y="44" class="vc" id="twv${k}" style="font-size:9px"></text></g><path class="fl" id="twl${k}" d="${d}"/><path class="twf" id="twf${k}" d="${d}" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 5"/>`;}).join('')}<rect id="twbox" x="204" y="66" width="92" height="28" rx="10" fill="rgba(128,134,144,0.07)" stroke="var(--xnb,#8a909a)" stroke-width="1.3"/></g>`;
 const XPF_ARROW={chevron:{up:['M-4.5 2.5 L0 -2.5 L4.5 2.5'],down:['M-4.5 -2.5 L0 2.5 L4.5 -2.5'],flat:['M-5 0 L5 0']},arrow:{up:['M-5 5 L4 -4','M-1 -4 L4 -4 L4 1'],down:['M-5 -4 L4 5','M4 0 L4 5 L-1 5'],flat:['M-6 0 L4.5 0','M1.5 -3 L5 0 L1.5 3']}};
 const XPF_NUDGE={chevron:{up:[{transform:'translateY(2px)',opacity:0.4},{transform:'translateY(0)',opacity:1}],down:[{transform:'translateY(-2px)',opacity:0.4},{transform:'translateY(0)',opacity:1}]},arrow:{up:[{transform:'translate(-2px,2px)',opacity:0.4},{transform:'translate(0,0)',opacity:1}],down:[{transform:'translate(-2px,-2px)',opacity:0.4},{transform:'translate(0,0)',opacity:1}]}};
 const WXW=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="#64D2FF" stroke-width="1.8" stroke-linecap="round"><path class="wxa wxwi" d="M-14 0h16a4 4 0 1 0-4-4"/><path class="wxa wxwi" style="animation-delay:.6s" d="M-10 6h20a4 4 0 1 1-4 4"/></g>`;
@@ -1500,6 +1506,7 @@ const bkOn=!!c.backup_power,bkV=bkOn?this._gp(c.backup_power):null,bkA=bkV!==nul
 this._tween('vl',home,v=>this._fmt(v));
 // Grid node: import in the grid colour, export in the one the energy chart uses for it
 const gCol=meter!==null&&meter<-10?'var(--grid)':'var(--red)';this._ss(this._$('vg'),'fill',gCol);{const gi=this._$('gridIcon');if(gi&&gi.__c!==gCol){gi.__c=gCol;gi.style.setProperty('--red',gCol==='var(--red)'?'':gCol);}}
+{const g=this._$('as'),box=this._$('twbox'),two=[c.solar,c.solar2,c.solar3].filter(Boolean).length===2;if(g)g.dataset.vx=two?'247':'250';if(two&&box&&sol!==null){const w=this._mw(this._fmt(sol));if(w){this._sa(box,'x',(246-w/2).toFixed(1));this._sa(box,'width',(w+8).toFixed(1));}}}
 this._arw('as',sol,'var(--green)');
 this._arw('ab',bat!==null?Math.abs(bat):null,'var(--orange)');
 this._arw('ag',meter!==null?Math.abs(meter):null,gCol);

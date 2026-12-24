@@ -1,3 +1,9 @@
+## v1.3.88-urban.42
+
+**Fixes (UrbanTechIO fork)**
+
+- Two PV: the total's trend arrow sits outside its box
+
 ## v1.3.88-urban.41
 
 **Changes (UrbanTechIO fork)**
